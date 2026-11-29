@@ -13,6 +13,7 @@ public class ExcecaoGlobalHandler : IExceptionHandler
         {
             NaoEncontradoException => (StatusCodes.Status404NotFound, "Recurso não encontrado"),
             ConflitoException => (StatusCodes.Status409Conflict, "Conflito"),
+            RequisicaoInvalidaException => (StatusCodes.Status400BadRequest, "Requisição inválida"),
             _ => (0, string.Empty)
         };
 
