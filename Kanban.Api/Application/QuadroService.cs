@@ -1,0 +1,103 @@
+using Kanban.Api.Application.Dtos;
+using Kanban.Api.Application.Excecoes;
+using Kanban.Api.Domain;
+using Kanban.Api.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+
+namespace Kanban.Api.Application;
+
+public class QuadroService
+{
+    private readonly KanbanDbContext _db;
+
+    public QuadroService(KanbanDbContext db)
+    {
+        _db = db;
+    }
+
+    public async Task<QuadroResumoDto> CriarAsync(CriarQuadroDto dto)
+    {
+        var nome = dto.Nome.Trim();
+
+        var jaExiste = await _db.Quadros.AnyAsync(q => q.Nome == nome);
+        if (jaExiste)
+            throw new ConflitoException($"Já existe um quadro com o nome '{nome}'.");
+
+        var quadro = new Quadro
+        {
+            Nome = nome,
+            Cor = dto.Cor
+        };
+
+        _db.Quadros.Add(quadro);
+        await _db.SaveChangesAsync();
+
+        return new QuadroResumoDto(quadro.Id, quadro.Nome, quadro.Cor);
+    }
+
+    public async Task<QuadroResumoDto> EditarAsync(int quadroId, EditarQuadroDto dto)
+    {
+        var quadro = await _db.Quadros.FirstOrDefaultAsync(q => q.Id == quadroId);
+        if (quadro is null)
+            throw new NaoEncontradoException("Quadro não encontrado.");
+
+        var nome = dto.Nome.Trim();
+
+        var duplicado = await _db.Quadros.AnyAsync(q => q.Nome == nome && q.Id != quadroId);
+        if (duplicado)
+            throw new ConflitoException($"Já existe um quadro com o nome '{nome}'.");
+
+        quadro.Nome = nome;
+        quadro.Cor = dto.Cor;
+        await _db.SaveChangesAsync();
+
+        return new QuadroResumoDto(quadro.Id, quadro.Nome, quadro.Cor);
+    }
+
+    public async Task<QuadroCompletoDto> AbrirAsync(int quadroId)
+    {
+        var quadro = await _db.Quadros
+            .AsNoTracking()
+            .Where(q => q.Id == quadroId)
+            .Select(q => new QuadroCompletoDto(
+                q.Id,
+                q.Nome,
+                q.Cor,
+                q.Colunas
+                    .OrderBy(c => c.Posicao)
+                    .Select(c => new ColunaComCartoesDto(
+                        c.Id,
+                        c.Nome,
+                        c.Cor,
+                        c.Cartoes
+                            .OrderBy(x => x.Posicao)
+                            .Select(x => new CartaoDto(x.Id, x.Nome, x.Cor))
+                            .ToList()))
+                    .ToList()))
+            .FirstOrDefaultAsync();
+
+        if (quadro is null)
+            throw new NaoEncontradoException("Quadro não encontrado.");
+
+        return quadro;
+    }
+
+    public async Task ApagarAsync(int quadroId)
+    {
+        var quadro = await _db.Quadros.FirstOrDefaultAsync(q => q.Id == quadroId);
+        if (quadro is null)
+            throw new NaoEncontradoException("Quadro não encontrado.");
+
+        _db.Quadros.Remove(quadro);
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task<List<QuadroResumoDto>> ListarAsync()
+    {
+        return await _db.Quadros
+            .AsNoTracking()
+            .OrderBy(q => q.Nome)
+            .Select(q => new QuadroResumoDto(q.Id, q.Nome, q.Cor))
+            .ToListAsync();
+    }
+}
