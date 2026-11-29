@@ -32,4 +32,8 @@ public class CartoesController : ControllerBase
         await _service.ApagarAsync(cartaoId);
         return NoContent();
     }
+
+    [HttpPatch("cartoes/{cartaoId:int}/posicao")]
+    public async Task<IActionResult> Mover(int cartaoId, MoverCartaoDto dto)
+        => Ok(await _service.MoverAsync(cartaoId, dto));
 }
