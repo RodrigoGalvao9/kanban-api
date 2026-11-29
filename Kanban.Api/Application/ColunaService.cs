@@ -8,8 +8,6 @@ namespace Kanban.Api.Application;
 
 public class ColunaService
 {
-    private const long PassoPosicao = 1000;
-
     private readonly KanbanDbContext _db;
 
     public ColunaService(KanbanDbContext db)
@@ -38,7 +36,7 @@ public class ColunaService
             QuadroId = quadroId,
             Nome = nome,
             Cor = dto.Cor,
-            Posicao = (ultimaPosicao ?? 0) + PassoPosicao
+            Posicao = (ultimaPosicao ?? 0) + Posicoes.Passo
         };
 
         _db.Colunas.Add(coluna);
@@ -109,7 +107,7 @@ public class ColunaService
 
         if (posterior is null)
         {
-            coluna.Posicao = limiteInferior + PassoPosicao;
+            coluna.Posicao = limiteInferior + Posicoes.Passo;
         }
         else if (posterior.Posicao - limiteInferior >= 2)
         {
@@ -120,7 +118,7 @@ public class ColunaService
             // Sem espaço: reindexa o quadro inteiro, já com a coluna no lugar
             outras.Insert(indice, coluna);
             for (var i = 0; i < outras.Count; i++)
-                outras[i].Posicao = (i + 1) * PassoPosicao;
+                outras[i].Posicao = (i + 1) * Posicoes.Passo;
         }
 
         await _db.SaveChangesAsync();

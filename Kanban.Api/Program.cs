@@ -12,6 +12,7 @@ builder.Services.AddOpenApi();
 
 builder.Services.AddScoped<QuadroService>();
 builder.Services.AddScoped<ColunaService>();
+builder.Services.AddScoped<CartaoService>();
 builder.Services.AddDbContext<KanbanDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("Default")));
 builder.Services.AddExceptionHandler<ExcecaoGlobalHandler>();

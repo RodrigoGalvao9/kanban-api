@@ -1,0 +1,17 @@
+using System.ComponentModel.DataAnnotations;
+using Kanban.Api.Domain;
+
+namespace Kanban.Api.Application.Dtos;
+
+public class CriarCartaoDto
+{
+    [Required(AllowEmptyStrings = false)]
+    [StringLength(250)]
+    public string Nome { get; set; } = string.Empty;
+
+    [EnumDataType(typeof(Cor))]
+    public Cor Cor { get; set; }
+
+    [StringLength(2500)]
+    public string? Descricao { get; set; }
+}

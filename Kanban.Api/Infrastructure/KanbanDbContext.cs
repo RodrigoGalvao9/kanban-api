@@ -41,6 +41,7 @@ public class KanbanDbContext : DbContext
             e.Property(x => x.Nome).HasMaxLength(250).IsRequired();
             e.HasIndex(x => new { x.ColunaId, x.Nome }).IsUnique();
             e.HasIndex(x => new { x.ColunaId, x.Posicao });
+            e.Property(x => x.Descricao).HasMaxLength(2500);
         });
     }
 }

@@ -1,0 +1,79 @@
+using Kanban.Api.Application.Dtos;
+using Kanban.Api.Application.Excecoes;
+using Kanban.Api.Domain;
+using Kanban.Api.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+
+namespace Kanban.Api.Application;
+
+public class CartaoService
+{
+    private readonly KanbanDbContext _db;
+
+    public CartaoService(KanbanDbContext db)
+    {
+        _db = db;
+    }
+
+    public async Task<CartaoCompletoDto> CriarAsync(int colunaId, CriarCartaoDto dto)
+    {
+        var colunaExiste = await _db.Colunas.AnyAsync(c => c.Id == colunaId);
+        if (!colunaExiste)
+            throw new NaoEncontradoException("Coluna não encontrada.");
+
+        var nome = dto.Nome.Trim();
+
+        var duplicado = await _db.Cartoes.AnyAsync(c => c.ColunaId == colunaId && c.Nome == nome);
+        if (duplicado)
+            throw new ConflitoException($"Já existe um cartão com o nome '{nome}' nesta coluna.");
+
+        var ultimaPosicao = await _db.Cartoes
+            .Where(c => c.ColunaId == colunaId)
+            .MaxAsync(c => (long?)c.Posicao);
+
+        var cartao = new Cartao
+        {
+            ColunaId = colunaId,
+            Nome = nome,
+            Cor = dto.Cor,
+            Descricao = string.IsNullOrWhiteSpace(dto.Descricao) ? null : dto.Descricao.Trim(),
+            Posicao = (ultimaPosicao ?? 0) + Posicoes.Passo
+        };
+
+        _db.Cartoes.Add(cartao);
+        await _db.SaveChangesAsync();
+
+        return new CartaoCompletoDto(cartao.Id, cartao.ColunaId, cartao.Nome, cartao.Cor, cartao.Posicao, cartao.Descricao);
+    }
+
+    public async Task<CartaoCompletoDto> EditarAsync(int cartaoId, EditarCartaoDto dto)
+    {
+        var cartao = await _db.Cartoes.FirstOrDefaultAsync(c => c.Id == cartaoId);
+        if (cartao is null)
+            throw new NaoEncontradoException("Cartão não encontrado.");
+
+        var nome = dto.Nome.Trim();
+
+        var duplicado = await _db.Cartoes.AnyAsync(c =>
+            c.ColunaId == cartao.ColunaId && c.Nome == nome && c.Id != cartaoId);
+        if (duplicado)
+            throw new ConflitoException($"Já existe um cartão com o nome '{nome}' nesta coluna.");
+
+        cartao.Nome = nome;
+        cartao.Cor = dto.Cor;
+        cartao.Descricao = string.IsNullOrWhiteSpace(dto.Descricao) ? null : dto.Descricao.Trim();
+        await _db.SaveChangesAsync();
+
+        return new CartaoCompletoDto(cartao.Id, cartao.ColunaId, cartao.Nome, cartao.Cor, cartao.Posicao, cartao.Descricao);
+    }
+
+    public async Task ApagarAsync(int cartaoId)
+    {
+        var cartao = await _db.Cartoes.FirstOrDefaultAsync(c => c.Id == cartaoId);
+        if (cartao is null)
+            throw new NaoEncontradoException("Cartão não encontrado.");
+
+        _db.Cartoes.Remove(cartao);
+        await _db.SaveChangesAsync();
+    }
+}
