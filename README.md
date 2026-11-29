@@ -1,1 +1,155 @@
-# kanban-api
+# Kanban API
+
+API REST para gerenciar quadros, colunas e cartões, no estilo Kanban.
+Este repositório contém apenas o **back-end**. O front-end (Angular) fica em um repositório separado.
+
+## Tecnologias
+
+- .NET 10 / ASP.NET Core Web API (com Controllers)
+- Entity Framework Core 10 com SQLite
+- Swagger UI (via `Swashbuckle.AspNetCore.SwaggerUI`) sobre o documento OpenAPI nativo
+
+## Pré-requisitos
+
+- [.NET SDK 10](https://dotnet.microsoft.com/download)
+- Ferramenta do EF Core:
+
+```bash
+dotnet tool install --global dotnet-ef --version "10.*"
+```
+
+## Como rodar
+
+```bash
+git clone https://github.com/RodrigoGalvao9/kanban-api.git
+cd kanban-api/Kanban.Api
+
+# cria o arquivo kanban.db aplicando as migrations
+dotnet ef database update
+
+# sobe a API
+dotnet run
+```
+
+A API responde em `http://localhost:5049`.
+
+| O quê | Endereço |
+|---|---|
+| Swagger UI | `http://localhost:5049/swagger` |
+| Documento OpenAPI (JSON) | `http://localhost:5049/openapi/v1.json` |
+
+Se a porta for outra, ela está em `Kanban.Api/Properties/launchSettings.json`.
+
+## Estrutura do projeto
+
+Um único projeto, com as camadas do modelo C4 representadas como **pastas**:
+
+```
+Kanban.Api/
+├── Controllers/       Recebem a requisição HTTP e delegam ao Service
+├── Application/       Casos de uso (Services), DTOs e exceções de negócio
+│   ├── Dtos/
+│   └── Excecoes/
+├── Domain/            Entidades: Quadro, Coluna, Cartao e o enum Cor
+├── Infrastructure/    KanbanDbContext (EF Core) e tratamento global de exceções
+├── Migrations/        Histórico de criação/alteração do banco
+├── Program.cs         Configuração e registro de serviços
+└── appsettings.json   Connection string do SQLite
+```
+
+Fluxo de uma requisição: **Controller → Service (Application) → DbContext (Infrastructure)**.
+Regra de negócio fica no Service; o Controller só traduz HTTP.
+
+## Rotas
+
+Todas sob `/api/v1`.
+
+### Quadro
+
+| Método | Rota | Operação |
+|---|---|---|
+| POST | `/quadros` | Criar quadro |
+| GET | `/quadros` | Listar quadros (sem colunas e cartões, ordenados por nome) |
+| GET | `/quadros/{quadroId}` | Abrir quadro completo (colunas e cartões ordenados por posição) |
+| PUT | `/quadros/{quadroId}` | Editar quadro |
+| DELETE | `/quadros/{quadroId}` | Apagar quadro (apaga colunas e cartões) |
+
+### Coluna
+
+| Método | Rota | Operação |
+|---|---|---|
+| POST | `/quadros/{quadroId}/colunas` | Criar coluna (vai para o fim do quadro) |
+| PUT | `/colunas/{colunaId}` | Editar coluna |
+| PATCH | `/colunas/{colunaId}/posicao` | Mover coluna |
+| DELETE | `/colunas/{colunaId}` | Apagar coluna (apaga seus cartões) |
+
+### Cartão
+
+| Método | Rota | Operação |
+|---|---|---|
+| POST | `/colunas/{colunaId}/cartoes` | Criar cartão (vai para o fim da coluna) |
+| PUT | `/cartoes/{cartaoId}` | Editar cartão |
+| PATCH | `/cartoes/{cartaoId}/posicao` | Mover cartão (dentro da coluna ou para outra do mesmo quadro) |
+| DELETE | `/cartoes/{cartaoId}` | Apagar cartão |
+
+## Regras de negócio
+
+- `Nome`: obrigatório, até 250 caracteres.
+  - Quadro: único no sistema.
+  - Coluna: único **dentro do quadro**.
+  - Cartão: único **dentro da coluna**.
+- `Cor`: obrigatória, valores de 1 a 4.
+- `Descricao` (cartão): opcional, até 2500 caracteres. Vazia ou só com espaços vira `null`.
+- `Posicao`: gerada pelo sistema, nunca informada pelo cliente.
+- Apagar um quadro apaga suas colunas e os cartões delas. Apagar uma coluna apaga seus cartões.
+
+### Mover (coluna e cartão)
+
+O cliente informa o item **anterior** e o **posterior** (vazio = início ou fim). O sistema calcula a nova posição entre os dois. As posições são espaçadas de 1000 em 1000; quando não há mais espaço entre dois vizinhos, a lista inteira é reindexada (1000, 2000, 3000...).
+
+Corpo para mover coluna:
+
+```json
+{ "colunaAnteriorId": 3, "colunaPosteriorId": 5 }
+```
+
+Corpo para mover cartão:
+
+```json
+{ "colunaDestinoId": 2, "cartaoAnteriorId": 8, "cartaoPosteriorId": null }
+```
+
+## Erros
+
+Os erros seguem o formato `ProblemDetails` (RFC 9457), com `status`, `title` e `detail`.
+
+| Status | Quando |
+|---|---|
+| 400 | Dados inválidos (nome vazio, cor fora de 1-4, texto grande demais) ou referências de posição incoerentes |
+| 404 | Quadro, coluna ou cartão não encontrado |
+| 409 | Nome duplicado dentro do seu escopo |
+| 500 | Erro inesperado (bug) |
+
+## CORS
+
+Liberado apenas para `http://localhost:4200` (o front em desenvolvimento). Se a porta do front mudar, ajuste a política `front` no `Program.cs`.
+
+## Banco de dados
+
+SQLite, no arquivo `Kanban.Api/kanban.db` (ignorado pelo Git). Para recriar do zero, apague o arquivo e rode `dotnet ef database update`.
+
+Para criar uma nova migration depois de alterar o modelo:
+
+```bash
+dotnet ef migrations add NomeDaMigration
+dotnet ef database update
+```
+
+## Documentação adicional
+
+- [Diário de bordo](docs/diario-de-bordo.md): o passo a passo da construção e o que foi aprendido
+- [Decisões de engenharia](docs/decisoes-de-engenharia.md): o que foi decidido e por quê
+
+## Status
+
+Back-end com as 14 operações implementadas e testadas manualmente pelo Swagger. Testes automatizados ainda não existem.
