@@ -18,6 +18,14 @@ builder.Services.AddDbContext<KanbanDbContext>(options =>
 builder.Services.AddExceptionHandler<ExcecaoGlobalHandler>();
 builder.Services.AddProblemDetails();
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("front", policy =>
+        policy.WithOrigins("http://localhost:4200")
+              .AllowAnyHeader()
+              .AllowAnyMethod());
+});
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -27,6 +35,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI(o => o.SwaggerEndpoint("/openapi/v1.json", "Kanban API v1"));
 }
 
+app.UseCors("front");
 app.UseExceptionHandler();
 app.UseHttpsRedirection();
 app.UseAuthorization();
