@@ -39,4 +39,13 @@ public static class ClienteExtensions
         resposta.EnsureSuccessStatusCode();
         return (await resposta.Content.ReadFromJsonAsync<QuadroCompletoResposta>())!;
     }
+
+    public static Task<HttpResponseMessage> PatchJsonAsync<T>(this HttpClient client, string url, T corpo)
+    {
+        var requisicao = new HttpRequestMessage(HttpMethod.Patch, url)
+        {
+            Content = JsonContent.Create(corpo)
+        };
+        return client.SendAsync(requisicao);
+    }
 }
