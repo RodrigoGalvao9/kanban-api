@@ -27,7 +27,6 @@ public class QuadrosTests : ApiTestBase
     [Fact(DisplayName = "Listar: devolve os quadros ordenados por nome")]
     public async Task Listar_ComVariosQuadros_RetornaOrdenadosPorNome()
     {
-        // Criados fora de ordem de propósito
         await Client.CriarQuadroAsync("Trabalho");
         await Client.CriarQuadroAsync("Casa");
         await Client.CriarQuadroAsync("Estudos");
@@ -124,7 +123,6 @@ public class QuadrosTests : ApiTestBase
         Assert.Equal("Trabalho 2", editado.Nome);
         Assert.Equal(3, editado.Cor);
 
-        // A mudança foi gravada de verdade?
         var aberto = await Client.GetFromJsonAsync<QuadroCompletoResposta>($"/api/v1/quadros/{quadro.Id}");
         Assert.NotNull(aberto);
         Assert.Equal("Trabalho 2", aberto.Nome);

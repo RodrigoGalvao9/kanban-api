@@ -4,13 +4,39 @@ namespace Kanban.Api.Tests.Support;
 
 public static class ClienteExtensions
 {
-    // Prepara um quadro para o teste. Se a preparação falhar, o teste quebra aqui,
-    // com um erro claro, em vez de falhar mais adiante por um motivo confuso.
+    // Estes métodos preparam dados para o teste. Se a preparação falhar,
+    // o teste quebra aqui, com erro claro, em vez de falhar adiante por motivo confuso.
+
     public static async Task<QuadroResposta> CriarQuadroAsync(
         this HttpClient client, string nome, int cor = 1)
     {
         var resposta = await client.PostAsJsonAsync("/api/v1/quadros", new { nome, cor });
         resposta.EnsureSuccessStatusCode();
         return (await resposta.Content.ReadFromJsonAsync<QuadroResposta>())!;
+    }
+
+    public static async Task<ColunaDetalheResposta> CriarColunaAsync(
+        this HttpClient client, int quadroId, string nome, int cor = 1)
+    {
+        var resposta = await client.PostAsJsonAsync($"/api/v1/quadros/{quadroId}/colunas", new { nome, cor });
+        resposta.EnsureSuccessStatusCode();
+        return (await resposta.Content.ReadFromJsonAsync<ColunaDetalheResposta>())!;
+    }
+
+    public static async Task<CartaoDetalheResposta> CriarCartaoAsync(
+        this HttpClient client, int colunaId, string nome, int cor = 1, string? descricao = null)
+    {
+        var resposta = await client.PostAsJsonAsync(
+            $"/api/v1/colunas/{colunaId}/cartoes", new { nome, cor, descricao });
+        resposta.EnsureSuccessStatusCode();
+        return (await resposta.Content.ReadFromJsonAsync<CartaoDetalheResposta>())!;
+    }
+
+    public static async Task<QuadroCompletoResposta> AbrirQuadroAsync(
+        this HttpClient client, int quadroId)
+    {
+        var resposta = await client.GetAsync($"/api/v1/quadros/{quadroId}");
+        resposta.EnsureSuccessStatusCode();
+        return (await resposta.Content.ReadFromJsonAsync<QuadroCompletoResposta>())!;
     }
 }

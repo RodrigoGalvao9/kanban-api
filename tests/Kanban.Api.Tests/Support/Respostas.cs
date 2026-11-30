@@ -8,5 +8,8 @@ public record ColunaResposta(int Id, string Nome, int Cor, List<CartaoResposta> 
 
 public record QuadroCompletoResposta(int Id, string Nome, int Cor, List<ColunaResposta> Colunas);
 
-// Formato padrão de erro da API (ProblemDetails)
 public record ErroResposta(int Status, string? Title, string? Detail);
+
+public record ColunaDetalheResposta(int Id, int QuadroId, string Nome, int Cor, long Posicao);
+
+public record CartaoDetalheResposta(int Id, int ColunaId, string Nome, int Cor, long Posicao, string? Descricao);
