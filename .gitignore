@@ -176,6 +176,8 @@ _TeamCity*
 coverage*.json
 coverage*.xml
 coverage*.info
+TestResults/
+coveragereport/
 
 # Visual Studio code coverage results
 *.coverage
