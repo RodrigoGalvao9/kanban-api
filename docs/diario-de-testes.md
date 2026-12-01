@@ -1,0 +1,87 @@
+# Diário de testes
+
+Registro, em ordem, de como a suíte de testes foi construída. Complementa o [diário de bordo](diario-de-bordo.md) (que cobre a construção da API) e a [estratégia de testes](estrategia-de-testes.md) (que descreve o resultado).
+
+## Conversa inicial: o que testar e como
+
+- Pontos de partida: experiência prévia com xUnit, testes unitários, de integração e de componente, mas pouca base conceitual.
+- Objetivos: validação e segurança, e a prática de caixa-preta/branca/cinza, regressão, exploratório, cobertura, bateria, camadas, particionamento, valor-limite, tabela de decisão e transição de estados.
+- Avaliação de escopo: a lista só vira excesso se cada item for uma suíte separada. Vários itens são **lentes** sobre uma suíte só (caixa-preta/branca/cinza descrevem quanto se sabe do interior; regressão é o uso da suíte; exploratório é manual).
+- Plano em cinco fases: fundação, regras e Mover, técnicas, segurança, extras.
+
+## Fase 1: fundação
+
+### Projeto e fábrica
+
+- Projeto `Kanban.Api.Tests` em `tests/`, com solução na raiz.
+- `Program` precisou ser tornado público (`public partial class Program { }`) para o `WebApplicationFactory`.
+- `KanbanApiFactory`: cada teste recebe um SQLite em memória isolado (nome com `Guid`), mantido vivo por uma conexão aberta, com as **migrations reais** aplicadas.
+- Trava de segurança: se a connection string de teste não estiver em uso, a fábrica lança erro antes de rodar migrations.
+
+### Decisões de estilo
+
+- `DisplayName` em frases legíveis em todos os testes (preferência registrada).
+- Os testes de caixa-preta declaram os próprios tipos de resposta, em vez de reaproveitar os DTOs da API. Assim uma mudança acidental no contrato é percebida.
+- Os testes não conferem o valor exato de `Posicao`, só a ordem (a caixa-branca confere números).
+
+### Cobertura funcional por HTTP
+
+- 2 testes de fumaça, depois CRUD de Quadro (13 testes), Coluna (13), Cartão (14) e cascade (3): **43 testes**.
+- Experimento de falha provocada: comentar a checagem de nome duplicado e ver o teste de 409 falhar.
+
+### Observação da fase
+
+Remover o `OrderBy(Posicao)` do "Abrir quadro" não quebrava nenhum teste da fase 1. A ordem de criação coincide com a ordem de posição enquanto nada é movido.
+
+## Fase 2: Mover, cobertura e erro inesperado
+
+### Mover Coluna (+27 testes, total 70)
+
+- **Caixa-branca (Service, 17 testes):** um teste por ramo do algoritmo (fim, início, meio, mover para onde já está, diferença de 2 que ainda cabe, diferença de 1 que força reindexação, início sem espaço, isolamento entre quadros) e cada validação de erro.
+- **Caixa-preta (HTTP, 8 testes):** a ordem das colunas depois de mover e os códigos 400 e 404.
+- **Caixa-cinza (2 testes):** reindexação conferida direto no banco (cenário montado com `UPDATE` pela própria fábrica, sem usar o DBeaver) e coerência entre resposta e banco.
+- Infraestrutura nova: `BancoEmMemoria` (Service sem HTTP), `Semente` (posições exatas), `LerBancoAsync` e `AlterarBancoAsync` na base HTTP.
+- Cada etapa do teste de Service usa um `DbContext` novo, para a conferência ler do banco e não da memória do contexto.
+
+### Tentativa de migrar para o Microsoft.Testing.Platform
+
+- Dúvida levantada sobre a sigla MTP (que também é usada para outros assuntos de IA). Aqui significa Microsoft.Testing.Platform, o motor de execução de testes do .NET.
+- Foi recomendado migrar. Ao ligar o `global.json`, o `dotnet test` reclamou que o projeto usava o executor VSTest.
+- **Causa:** o `.csproj` tinha `xunit` 2.9.3, ou seja, xUnit **v2**. A propriedade `UseMicrosoftTestingPlatformRunner` só funciona no v3. A recomendação tinha assumido o v3 sem conferir o arquivo do projeto.
+- **Decisão:** voltar ao VSTest com xUnit v2 e `coverlet.collector`. Migrar para o v3 e o MTP fica como tarefa futura isolada.
+
+### Mover Cartão (+40 testes, total 110)
+
+- **Caixa-branca (23):** os mesmos ramos, em duas situações (mesma coluna e outra coluna), mais coluna de destino vazia, reindexação do destino sem tocar na origem, e as validações (destino inexistente, outro quadro, nome duplicado no destino, referências incoerentes).
+- **Caixa-preta (14) e caixa-cinza (3):** cartão na coluna e ordem certas; corpo sem coluna de destino; e movimentos recusados (409) conferidos no banco para provar que nada mudou.
+- Regras acrescentadas na API (não estavam na especificação): destino deve ser do mesmo quadro (400) e nome repetido no destino (409). Ambas têm teste.
+
+### Cobertura
+
+- **Primeira medição: 100%, mas suspeito.** O resumo mostrava 90 linhas, 2 ramos e 15 métodos.
+- **Causa:** o `coverlet.runsettings` excluía `CompilerGeneratedAttribute`, que cobre o corpo dos métodos `async` e as propriedades automáticas. Os Services, entidades e DTOs ficaram de fora da medição.
+- **Correção:** manter só `GeneratedCodeAttribute`. A segunda medição mostrou 429 linhas, 96 ramos e 85 métodos, com cobertura de 99,5% de linhas e 97,9% de ramos.
+- **Achado:** o único ponto descoberto era o caminho de erro inesperado do `ExcecaoGlobalHandler`.
+
+### Erro inesperado (+3 testes, total 113)
+
+- A fábrica e a base de testes passaram a aceitar o ambiente (`Development` por padrão). O teste usa `Production`, porque vazamento de detalhes é questão de produção.
+- Para provocar um erro que a API não prevê, o teste apaga a tabela `Quadros` do banco de teste e chama o `GET /quadros`.
+- Verificado: devolve 500 (sem se disfarçar de 404/409), o corpo não contém nome da exceção, mensagem do banco, nome da tabela, stack trace ou namespaces da aplicação, e a resposta segue o formato padrão de erro.
+- Depois dos testes, a cobertura do relatório da bateria completa chegou a 100%.
+
+## Estado ao fim da fase 2
+
+- 113 testes, todos passando.
+- Cobertura de linhas e de ramos em 100% no relatório da bateria completa, com a ressalva de que isso mede execução e não qualidade dos asserts.
+- Pendências para as próximas fases: particionamento e valor-limite nas entradas, tabela de decisão formal do Mover Cartão, restante dos testes de segurança, snapshot do contrato, concorrência, mutation testing e a primeira sessão exploratória registrada.
+- Experimento opcional ainda não registrado: comparar a cobertura de ramos do `MoverAsync` rodando só `Camada=Service`, só `Camada=Http` e tudo.
+
+## Convenção de commits
+
+Daqui em diante, Conventional Commits. Exemplos usados nesta fase:
+
+- `chore(test): adiciona runsettings do coverlet e ignora saída de cobertura`
+- `fix(test): corrige exclusão de código na configuração de cobertura`
+- `refactor(test): permite escolher o ambiente na fábrica de testes`
+- `test(api): cobre erro inesperado com 500 sem vazar detalhes internos`
