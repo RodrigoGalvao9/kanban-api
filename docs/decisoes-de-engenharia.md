@@ -120,9 +120,41 @@ Cada decisão com o contexto, a escolha e o motivo. Quando relevante, o que muda
 - **Escolha:** política `front` liberando só `http://localhost:4200`.
 - **Revisitar quando:** houver ambiente de produção.
 
+## Testes e processo
+
+### D21. Conventional Commits
+
+- **Escolha:** mensagens no formato `tipo(escopo): descrição` (`feat`, `fix`, `test`, `docs`, `chore`, `refactor`).
+- **Motivo:** histórico legível e padronizado. Aplicado desde o início da fase de testes.
+
+### D22. xUnit v2 com VSTest e `coverlet.collector`
+
+- **Contexto:** houve tentativa de migrar para o Microsoft.Testing.Platform, mas o projeto usava xUnit 2.9.3, e a propriedade necessária só existe no xUnit v3.
+- **Escolha:** manter xUnit v2 com VSTest. Migrar para o v3 e o MTP fica como tarefa isolada futura.
+
+### D23. Banco dos testes: SQLite real em memória
+
+- **Escolha:** SQLite em memória com as migrations reais, e não o provider `InMemory` do EF.
+- **Motivo:** o `InMemory` não aplica índices únicos nem cascade, justamente as regras mais testadas.
+- **Trava de segurança:** a fábrica aborta se não estiver usando a connection string de teste.
+
+### D24. Testes de caracterização para o que a especificação não define
+
+- **Escolha:** onde o comportamento não está especificado, o teste registra o comportamento atual (ver `estrategia-de-testes.md`).
+- **Consequência:** mudar esse comportamento exige mudar o teste de propósito.
+
+### D25. Caixa-preta não depende do valor de `Posicao`
+
+- **Escolha:** os testes HTTP verificam a ordem, não os números. A caixa-branca confere posições exatas.
+- **Motivo:** o passo de 1000 é detalhe interno e pode mudar sem quebrar o contrato.
+
 ## Pontos em aberto
 
-- Testes automatizados (a discutir).
+- Testes automatizados: fases 1 a 3 concluídas; faltam segurança (fase 4) e extras (fase 5). Ver `estrategia-de-testes.md`.
+- Comportamentos hoje registrados por testes de caracterização, **sem decisão tomada**:
+  - O nome é sensível a maiúsculas (`"Trabalho"` e `"trabalho"` são nomes diferentes).
+  - O limite de tamanho vale para o texto enviado, antes de remover espaços das pontas.
+  - O limite conta unidades UTF-16, então um emoji vale 2.
 - Não existe `GET` de cartão ou coluna individual, então a descrição só é lida na resposta de criar/editar/mover. O "Abrir quadro" não traz descrição, como na especificação.
 - Nomes reais das cores.
 - Ordenação do SQLite sensível a maiúsculas e acentos.

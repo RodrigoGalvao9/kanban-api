@@ -77,6 +77,42 @@ Remover o `OrderBy(Posicao)` do "Abrir quadro" não quebrava nenhum teste da fas
 - Pendências para as próximas fases: particionamento e valor-limite nas entradas, tabela de decisão formal do Mover Cartão, restante dos testes de segurança, snapshot do contrato, concorrência, mutation testing e a primeira sessão exploratória registrada.
 - Experimento opcional ainda não registrado: comparar a cobertura de ramos do `MoverAsync` rodando só `Camada=Service`, só `Camada=Http` e tudo.
 
+## Fase 3: técnicas de desenho de casos
+
+As contagens de testes desta fase foram calculadas somando os casos de cada suíte; confirmar com `dotnet test`.
+
+### Bloco 1: particionamento de equivalência (+167, total 280)
+
+- Classes derivadas das regras: para `Nome` (texto simples, acentos, símbolos, emoji, espaços internos, um caractere, espaços nas pontas; vazio, só espaços, tabulação e quebra de linha, nulo, ausente, acima do limite), para `Cor` (1, 2, 3, 4; zero, negativa, acima da faixa, texto, ausente) e para `Descricao` (texto, várias linhas, emoji, bordas, vazia, só espaços, nula, omitida; acima do limite).
+- Desenho: um mesmo caso roda nos **6 pares** recurso × operação (quadro, coluna, cartão × criar, editar), com `[MemberData]` e uma base comum (`ParticionamentoBase`). Isso também pega validação esquecida em um dos seis DTOs.
+- Distribuição: 87 testes de Nome, 60 de Cor e 20 de Descrição.
+- Dois testes de caracterização: nomes que diferem só na caixa (esperado 201) e cor ausente (esperado 400).
+- Foi criada a etiqueta `Desenho` para a técnica do caso.
+
+### Bloco 2: análise de valor-limite (+118, total 398)
+
+- Pontos testados: `min-1`, `min`, `min+1`, `max-1`, `max`, `max+1`. Nome: 1, 2, 249, 250, 251, 252. Descrição: 1, 2499, 2500, 2501. Cor: os extremos do tipo numérico (maior e menor `int`, estouro, decimal), já que 0, 1, 4 e 5 estavam no particionamento.
+- Três perguntas que a especificação não responde, registradas como testes de caracterização: o limite vale antes ou depois do aparo (hoje, antes); o limite conta unidades UTF-16 (um emoji vale 2); o decimal `1.5` como cor é recusado.
+- Limiar da reindexação nos Services de coluna e de cartão: diferenças 1, 2, 3 e 4 entre vizinhos, e primeira posição 1, 2, 3 e 4 no início da lista. A diferença 0 ficou de fora de propósito, porque a API nunca a produz.
+- Distribuição: 66 de Nome, 24 de Cor, 12 de Descrição e 16 de reindexação.
+
+### Bloco 3: tabela de decisão do Mover Cartão (+16, total 414)
+
+- Seis condições e quatro resultados (200, 400, 404, 409). Uma tabela colapsada com 7 regras e, além delas, 8 casos de precedência com falhas simultâneas. Detalhes em [estratégia de testes](estrategia-de-testes.md).
+- Cada caso confere também o estado final: só o sucesso muda o cartão de coluna, e todo erro traz o formato padrão com mensagem.
+- Um teste extra fixa que, com cartão e destino inexistentes, a mensagem fala do cartão.
+
+### Experimentos de falha provocada (propostos, resultados não registrados)
+
+Sugeridos ao fim de cada bloco, para provar que os testes derrubam o bug certo: remover um `[StringLength]` de um só DTO, trocar `?? 0` por `?? 1`, reordenar a checagem de nome no Mover Cartão, remover um `[EnumDataType]`. Registrar aqui o resultado quando forem feitos.
+
+## Estado ao fim da fase 3
+
+- Técnicas aplicadas: particionamento, valor-limite e tabela de decisão.
+- Total esperado: 414 testes.
+- Decisões de produto que os testes de caracterização deixaram em aberto: sensibilidade a maiúsculas no nome, limite antes ou depois do aparo, contagem UTF-16.
+- Cobertura não remedida depois da fase 3.
+
 ## Convenção de commits
 
 Daqui em diante, Conventional Commits. Exemplos usados nesta fase:

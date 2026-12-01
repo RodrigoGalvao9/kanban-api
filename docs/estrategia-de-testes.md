@@ -33,9 +33,11 @@ tests/Kanban.Api.Tests/
 │   ├── ClienteExtensions.cs    atalhos para preparar dados e chamar PATCH
 │   └── Respostas.cs            tipos de resposta declarados pelos próprios testes
 ├── Quadros/        CRUD de Quadro (caixa-preta)
-├── Colunas/        CRUD de Coluna e Mover Coluna (preta, branca e cinza)
-├── Cartoes/        CRUD de Cartão e Mover Cartão (preta, branca e cinza)
+├── Colunas/        CRUD de Coluna, Mover Coluna (preta, branca e cinza) e limiares de reindexação
+├── Cartoes/        CRUD de Cartão, Mover Cartão (preta, branca e cinza), limiares e tabela de decisão
 ├── Cascata/        efeitos de apagar quadro e coluna
+├── Particionamento/ classes de equivalência de Nome, Cor e Descricao (+ ParticionamentoBase)
+├── ValorLimite/    bordas de tamanho de Nome e Descricao e valores extremos de Cor
 └── Infraestrutura/ comportamento em erro inesperado (500)
 ```
 
@@ -48,6 +50,7 @@ Todo teste carrega etiquetas que permitem rodar só uma parte da bateria.
 | `Camada` | `Http`, `Service` |
 | `Tecnica` | `CaixaPreta`, `CaixaBranca`, `CaixaCinza` |
 | `Categoria` | `Seguranca` |
+| `Desenho` | `Particionamento`, `ValorLimite`, `TabelaDeDecisao` (técnica de desenho do caso) |
 
 Os testes usam `DisplayName` com uma frase legível, para o relatório de falhas dizer em português o que quebrou.
 
@@ -61,6 +64,7 @@ dotnet test
 dotnet test --filter "Camada=Service"
 dotnet test --filter "Tecnica=CaixaBranca"
 dotnet test --filter "Categoria=Seguranca"
+dotnet test --filter "Desenho=ValorLimite"
 ```
 
 ### Cobertura (PowerShell, na raiz do repositório)
@@ -108,20 +112,60 @@ Antes de olhar o percentual, confira o total que o sustenta (linhas, ramos e mé
 | Cobertura | feito | seção "Cobertura" acima; ver resultado abaixo |
 | Regressão | em andamento | a suíte inteira roda a cada mudança; bug novo vira teste antes do conserto |
 | Exploratório | pendente | sessões registradas (ver modelo abaixo) |
-| Particionamento de equivalência | fase 3 | entradas de `Nome`, `Cor`, `Descricao` |
-| Análise de valor-limite | fase 3 (parcial) | já existe nos limiares de reindexação (diferença de 1, 2 e 3); falta nos tamanhos de texto |
-| Tabela de decisão | fase 3 | Mover Cartão (hoje os casos de erro estão como testes avulsos) |
+| Particionamento de equivalência | feito | `Particionamento/`: `Nome`, `Cor` e `Descricao`, cada caso nos 6 pares recurso × operação |
+| Análise de valor-limite | feito | `ValorLimite/` (tamanhos e valores extremos) e `Mover*LimitesTests` (limiar de reindexação: diferenças 1, 2, 3 e 4) |
+| Tabela de decisão | feito | `MoverCartaoDecisaoTests`: 7 regras e 8 casos de precedência |
 | Transição de estados | fase 5 | sequências de movimentos com invariantes |
 | Segurança | fase 4 (começou) | erro inesperado sem vazamento; falta overposting, injeção, entradas malformadas, CORS |
 | Contrato (snapshot do OpenAPI) | fase 5 | pendente |
 | Concorrência | fase 5 | pendente |
 | Mutation testing | fase 5 | pendente |
 
-## Resultado da cobertura (fim da fase 2)
+## Resultado da cobertura (medido no fim da fase 2)
 
 - Linhas: 100% (relatório da bateria completa, com 113 testes).
 - Ramos: sem ramos descobertos no relatório da bateria completa.
+- Depois da fase 3 a cobertura **não foi medida de novo**. Como as novas suítes só exercitam caminhos já cobertos, a expectativa é que continue em 100%, mas vale repetir a medição antes de fechar a fase 4.
 - O que o 100% **não** diz: apenas que cada linha foi executada, e não que algum teste confere o resultado dela. Quem responde se os testes pegam bugs é o mutation testing.
+
+## Tabela de decisão do Mover Cartão
+
+Colapsada: `-` significa "tanto faz, porque uma condição anterior já decidiu". A tabela assume que o cartão **troca de coluna** (na mesma coluna a checagem de nome não se aplica).
+
+| Condição | R1 | R2 | R3 | R4 | R5 | R6 | R7 |
+|---|---|---|---|---|---|---|---|
+| Cartão existe? | N | S | S | S | S | S | S |
+| Coluna de destino existe? | - | N | S | S | S | S | S |
+| Destino é do mesmo quadro? | - | - | N | S | S | S | S |
+| Nome livre no destino? | - | - | - | N | S | S | S |
+| Anterior é válido? | - | - | - | - | N | S | S |
+| Posterior é o vizinho certo? | - | - | - | - | - | N | S |
+| **Resultado** | 404 | 404 | 400 | 409 | 400 | 400 | 200 |
+
+**Ordem de validação no `CartaoService.MoverAsync`** (a tabela espelha esta ordem):
+
+1. Cartão existe (404)
+2. Coluna de destino existe (404)
+3. Destino é do mesmo quadro (400)
+4. Se muda de coluna: nome livre no destino (409)
+5. Anterior pertence ao destino (400)
+6. Posterior é o vizinho do ponto de inserção (400)
+
+Além das 7 regras, 8 casos de **precedência** (P1 a P8) combinam falhas simultâneas para fixar essa ordem. Se alguém reordenar as validações num refatoramento, o status devolvido muda e esses testes acusam. Exemplo: nome repetido (409) vence referência inválida (400).
+
+## Testes de caracterização
+
+Alguns testes registram o comportamento **atual** em pontos que a especificação não define. Eles não afirmam que o comportamento é o ideal, só que ele não muda sem querer. Mudar o comportamento passa a exigir mudar o teste de propósito.
+
+| Comportamento registrado | Teste |
+|---|---|
+| `"Trabalho"` e `"trabalho"` são nomes diferentes (comparação sensível a maiúsculas) | `NomeParticionamentoTests` |
+| O limite de 250 (e de 2500) vale para o texto enviado, **antes** de remover espaços das pontas | `NomeLimitesTests`, `DescricaoLimitesTests` |
+| O limite conta unidades UTF-16: um emoji vale 2 | `NomeLimitesTests` |
+| Cor ausente no corpo é recusada (o valor padrão 0 não existe no enum) | `CorParticionamentoTests` |
+| Precedência entre erros de validação do Mover Cartão | `MoverCartaoDecisaoTests` |
+
+Os três primeiros são **decisões ainda não tomadas** (ver "Pontos em aberto" em `decisoes-de-engenharia.md`).
 
 ## Lições aprendidas
 
@@ -142,6 +186,18 @@ O primeiro relatório de cobertura realista mostrou um único ponto descoberto: 
 ### MTP e xUnit v2
 
 Tentamos ligar o Microsoft.Testing.Platform (via `global.json`), mas o projeto usava `xunit` 2.9.3 (v2), e a propriedade `UseMicrosoftTestingPlatformRunner` só vale no xUnit v3. Decisão: manter xUnit v2 com VSTest e `coverlet.collector`. A migração para o v3 e o MTP fica como tarefa isolada futura.
+
+### Cruzar recursos e operações
+
+Rodar cada caso de Nome e Cor nos 6 pares (quadro, coluna, cartão × criar, editar) pega um defeito que testes por recurso deixam passar: esquecer uma validação em **um** dos seis DTOs. Os casos são gerados por `[MemberData]`, então cada combinação aparece como um teste próprio no relatório.
+
+### Bug que só a borda enxerga
+
+Trocar o limite inferior do início da lista (`?? 0` por `?? 1`) não quebra o teste com a primeira coluna em 1000, porque `1 + 999/2` dá o mesmo 500. Só as posições 2, 3 e 4 expõem o erro. É o motivo de testar a fronteira, e não só um representante da classe.
+
+### Precedência é contrato
+
+Testes de falha única não detectam reordenação das validações. Só os casos com duas falhas simultâneas percebem que um 409 virou 400.
 
 ## Modelo de sessão exploratória
 
@@ -165,6 +221,8 @@ Sugestão para a primeira sessão: "Explorar o Mover Cartão pelo Swagger, tenta
 
 ## Próximas fases
 
-3. Técnicas: particionamento, valor-limite e tabela de decisão como `[Theory]`.
+1. Fundação: feita.
+2. Regras e Mover: feita.
+3. Técnicas (particionamento, valor-limite, tabela de decisão): feita.
 4. Segurança: overposting, injeção, entradas malformadas, CORS, dependências.
 5. Extras: snapshot do contrato, concorrência, mutation testing e sequências de movimentos.
