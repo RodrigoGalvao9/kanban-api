@@ -11,22 +11,24 @@ namespace Kanban.Api.Tests.Support;
 
 public class KanbanApiFactory : WebApplicationFactory<Program>
 {
+    private readonly string _ambiente;
+
     private readonly string _connectionString =
         $"Data Source=kanban_test_{Guid.NewGuid():N};Mode=Memory;Cache=Shared";
 
-    // Um SQLite em memória some quando a última conexão fecha.
-    // Esta conexão fica aberta durante o teste para o banco continuar existindo.
     private readonly SqliteConnection _mantemBancoVivo;
 
-    public KanbanApiFactory()
+    public KanbanApiFactory(string ambiente = "Development")
     {
+        _ambiente = ambiente;
         _mantemBancoVivo = new SqliteConnection(_connectionString);
         _mantemBancoVivo.Open();
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        // Troca a connection string do appsettings.json pela do banco de teste
+        builder.UseEnvironment(_ambiente);
+
         builder.ConfigureAppConfiguration((_, config) =>
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {

@@ -5,12 +5,13 @@ namespace Kanban.Api.Tests.Support;
 
 public abstract class ApiTestBase : IDisposable
 {
-    private readonly KanbanApiFactory _factory = new();
+    private readonly KanbanApiFactory _factory;
 
     protected HttpClient Client { get; }
 
-    protected ApiTestBase()
+    protected ApiTestBase(string ambiente = "Development")
     {
+        _factory = new KanbanApiFactory(ambiente);
         Client = _factory.CreateClient();
     }
 
