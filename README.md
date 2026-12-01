@@ -150,6 +150,18 @@ dotnet ef database update
 - [Diário de bordo](docs/diario-de-bordo.md): o passo a passo da construção e o que foi aprendido
 - [Decisões de engenharia](docs/decisoes-de-engenharia.md): o que foi decidido e por quê
 
+## Testes
+
+```bash
+dotnet test
+```
+
+Estrutura, etiquetas, cobertura e o que ainda falta estão em [docs/estrategia-de-testes.md](docs/estrategia-de-testes.md). O histórico está em [docs/diario-de-testes.md](docs/diario-de-testes.md).
+
+## Convenção de commits
+
+O projeto segue [Conventional Commits](https://www.conventionalcommits.org/pt-br/) (`tipo(escopo): descrição`).
+
 ## Status
 
-Back-end com as 14 operações implementadas e testadas manualmente pelo Swagger. Testes automatizados ainda não existem.
+Back-end com as 14 operações implementadas, coberto por 113 testes automatizados.
