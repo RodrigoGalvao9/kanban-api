@@ -25,7 +25,7 @@ public class ColunaService
 
         var duplicado = await _db.Colunas.AnyAsync(c => c.QuadroId == quadroId && c.Nome == nome);
         if (duplicado)
-            throw new ConflitoException($"Já existe uma coluna com o nome '{nome}' neste quadro.");
+            throw new ConflitoException("Já existe uma coluna com esse nome neste quadro.");
 
         var ultimaPosicao = await _db.Colunas
             .Where(c => c.QuadroId == quadroId)
@@ -56,7 +56,7 @@ public class ColunaService
         var duplicado = await _db.Colunas.AnyAsync(c =>
             c.QuadroId == coluna.QuadroId && c.Nome == nome && c.Id != colunaId);
         if (duplicado)
-            throw new ConflitoException($"Já existe uma coluna com o nome '{nome}' neste quadro.");
+            throw new ConflitoException("Já existe uma coluna com esse nome neste quadro.");
 
         coluna.Nome = nome;
         coluna.Cor = dto.Cor;

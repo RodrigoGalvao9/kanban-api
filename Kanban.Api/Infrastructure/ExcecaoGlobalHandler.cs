@@ -1,11 +1,21 @@
 using Kanban.Api.Application.Excecoes;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using HttpJsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
 
 namespace Kanban.Api.Infrastructure;
 
 public class ExcecaoGlobalHandler : IExceptionHandler
 {
+    private const string DetalheConflito = "Já existe um recurso com os dados informados.";
+    private readonly System.Text.Json.JsonSerializerOptions _jsonOptions;
+
+    public ExcecaoGlobalHandler(IOptions<HttpJsonOptions> jsonOptions)
+    {
+        _jsonOptions = jsonOptions.Value.SerializerOptions;
+    }
+
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
@@ -25,8 +35,8 @@ public class ExcecaoGlobalHandler : IExceptionHandler
         {
             Status = status,
             Title = titulo,
-            Detail = exception.Message
-        }, cancellationToken);
+            Detail = exception is ConflitoException ? DetalheConflito : exception.Message
+        }, _jsonOptions, cancellationToken);
 
         return true; // tratada
     }

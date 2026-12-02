@@ -25,7 +25,7 @@ public class CartaoService
 
         var duplicado = await _db.Cartoes.AnyAsync(c => c.ColunaId == colunaId && c.Nome == nome);
         if (duplicado)
-            throw new ConflitoException($"Já existe um cartão com o nome '{nome}' nesta coluna.");
+            throw new ConflitoException("Já existe um cartão com esse nome nesta coluna.");
 
         var ultimaPosicao = await _db.Cartoes
             .Where(c => c.ColunaId == colunaId)
@@ -57,7 +57,7 @@ public class CartaoService
         var duplicado = await _db.Cartoes.AnyAsync(c =>
             c.ColunaId == cartao.ColunaId && c.Nome == nome && c.Id != cartaoId);
         if (duplicado)
-            throw new ConflitoException($"Já existe um cartão com o nome '{nome}' nesta coluna.");
+            throw new ConflitoException("Já existe um cartão com esse nome nesta coluna.");
 
         cartao.Nome = nome;
         cartao.Cor = dto.Cor;
@@ -104,7 +104,7 @@ public class CartaoService
                 .AnyAsync(c => c.ColunaId == destino.Id && c.Nome == cartao.Nome);
             if (duplicado)
                 throw new ConflitoException(
-                    $"Já existe um cartão com o nome '{cartao.Nome}' na coluna de destino.");
+                    "Já existe um cartão com esse nome na coluna de destino.");
         }
 
         // Todos os outros cartões do destino, na ordem atual

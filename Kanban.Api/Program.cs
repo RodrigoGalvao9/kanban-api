@@ -2,6 +2,7 @@ using Kanban.Api.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Kanban.Api.Application;
 using Microsoft.AspNetCore.Mvc;
+using System.Text.Encodings.Web;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -41,7 +42,18 @@ builder.Services.AddControllers()
                 ContentTypes = { "application/problem+json" }
             };
         };
+    })
+    .AddJsonOptions(options =>
+    {
+        // Escapa caracteres sensíveis a HTML no JSON serializado, como < e >.
+        options.JsonSerializerOptions.Encoder = JavaScriptEncoder.Default;
     });
+
+// WriteAsJsonAsync usa as opções de JSON HTTP, separadas das opções do MVC.
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.Encoder = JavaScriptEncoder.Default;
+});
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 

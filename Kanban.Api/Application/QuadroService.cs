@@ -21,7 +21,7 @@ public class QuadroService
 
         var jaExiste = await _db.Quadros.AnyAsync(q => q.Nome == nome);
         if (jaExiste)
-            throw new ConflitoException($"Já existe um quadro com o nome '{nome}'.");
+            throw new ConflitoException("Já existe um quadro com esse nome.");
 
         var quadro = new Quadro
         {
@@ -45,7 +45,7 @@ public class QuadroService
 
         var duplicado = await _db.Quadros.AnyAsync(q => q.Nome == nome && q.Id != quadroId);
         if (duplicado)
-            throw new ConflitoException($"Já existe um quadro com o nome '{nome}'.");
+            throw new ConflitoException("Já existe um quadro com esse nome.");
 
         quadro.Nome = nome;
         quadro.Cor = dto.Cor;
