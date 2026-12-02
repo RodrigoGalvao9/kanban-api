@@ -1,12 +1,47 @@
 using Kanban.Api.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Kanban.Api.Application;
+using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        options.InvalidModelStateResponseFactory = contexto =>
+        {
+            var erros = new Dictionary<string, string[]>();
+
+            foreach (var (campo, entrada) in contexto.ModelState)
+            {
+                if (entrada is null || entrada.Errors.Count == 0)
+                    continue;
+
+                // Erros do leitor de JSON trazem nomes de tipos e posições internas:
+                // trocamos por um texto genérico. Os de validação ("o nome é obrigatório") ficam.
+                var ehErroDeJson = campo.StartsWith('$');
+                erros[campo] = entrada.Errors
+                    .Select(e => ehErroDeJson || e.Exception is not null
+                        ? "O valor informado é inválido."
+                        : e.ErrorMessage)
+                    .Distinct()
+                    .ToArray();
+            }
+
+            var problema = new ValidationProblemDetails(erros)
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Requisição inválida"
+            };
+
+            return new BadRequestObjectResult(problema)
+            {
+                ContentTypes = { "application/problem+json" }
+            };
+        };
+    });
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
