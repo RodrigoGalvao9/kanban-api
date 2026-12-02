@@ -82,6 +82,20 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI(o => o.SwaggerEndpoint("/openapi/v1.json", "Kanban API v1"));
 }
 
+app.Use(async (context, next) =>
+{
+    // OnStarting roda logo antes de os cabeçalhos serem enviados. Isso importa porque
+    // o tratador de exceções limpa a resposta; um cabeçalho colocado direto aqui se perderia
+    // nos erros 404, 409 e 500.
+    context.Response.OnStarting(() =>
+    {
+        context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+        return Task.CompletedTask;
+    });
+
+    await next();
+});
+
 app.UseCors("front");
 app.UseExceptionHandler();
 app.UseHttpsRedirection();
