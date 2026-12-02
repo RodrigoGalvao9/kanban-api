@@ -38,7 +38,12 @@ public abstract class ParticionamentoBase : ApiTestBase
 
     // ---------- Envio ----------
 
-    protected async Task<HttpResponseMessage> EnviarAsync(string recurso, string operacao, string corpoJson)
+    protected Task<HttpResponseMessage> EnviarAsync(string recurso, string operacao, string corpoJson) =>
+    EnviarConteudoAsync(recurso, operacao,
+        () => new StringContent(corpoJson, Encoding.UTF8, "application/json"));
+
+    protected async Task<HttpResponseMessage> EnviarConteudoAsync(
+        string recurso, string operacao, Func<HttpContent> criarConteudo)
     {
         var quadro = await Client.CriarQuadroAsync("Base");
         var coluna = await Client.CriarColunaAsync(quadro.Id, "Base");
@@ -55,13 +60,9 @@ public abstract class ParticionamentoBase : ApiTestBase
             _ => throw new ArgumentException($"Combinação desconhecida: {recurso}/{operacao}")
         };
 
-        var requisicao = new HttpRequestMessage(metodo, url)
-        {
-            Content = new StringContent(corpoJson, Encoding.UTF8, "application/json")
-        };
+        var requisicao = new HttpRequestMessage(metodo, url) { Content = criarConteudo() };
         return await Client.SendAsync(requisicao);
     }
-
     // ---------- Corpos e leitura ----------
 
     protected static string Corpo(object? nome, object? cor) =>
