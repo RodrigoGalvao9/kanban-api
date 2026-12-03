@@ -6,6 +6,9 @@ using System.Text.Encodings.Web;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.WebHost.ConfigureKestrel(opcoes =>
+    opcoes.Limits.MaxRequestBodySize = 64 * 1024);
+
 // Add services to the container.
 
 builder.Services.AddControllers()
