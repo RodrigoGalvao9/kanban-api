@@ -24,5 +24,22 @@ jobs:
       - name: Restaurar dependências
         run: dotnet restore Kanban.slnx
 
+      - name: Restaurar ferramentas locais
+        run: dotnet tool restore
+
       - name: Executar testes
         run: dotnet test Kanban.slnx --no-restore --configuration Release
+
+      - name: Executar mutation testing
+        run: dotnet stryker --config-file ../stryker-config.json --configuration Release --concurrency 4 --break-at 80 --output ../StrykerOutput/${{ github.run_id }}-${{ github.run_attempt }} --reporter progress --reporter html --reporter json
+        working-directory: Kanban.Api
+
+      - name: Publicar relatório do Stryker
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-stryker-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            StrykerOutput/${{ github.run_id }}-${{ github.run_attempt }}/reports/mutation-report.html
+            StrykerOutput/${{ github.run_id }}-${{ github.run_attempt }}/reports/mutation-report.json
+          if-no-files-found: warn

@@ -124,7 +124,7 @@ Antes de olhar o percentual, confira o total que o sustenta (linhas, ramos e mé
 | Segurança | feito | `Seguranca/` e `Infraestrutura/`; panorama completo em [seguranca.md](seguranca.md) |
 | Contrato (snapshot do OpenAPI) | fase 5 | pendente |
 | Concorrência | fase 5 | pendente |
-| Mutation testing | piloto feito | Stryker nos arquivos `CartaoService.cs` e `ColunaService.cs`; resultado e limites abaixo |
+| Mutation testing | integrado ao CI | Stryker nos arquivos `CartaoService.cs` e `ColunaService.cs`; gate mínimo de 80% |
 
 ## Medições de cobertura registradas
 
@@ -158,6 +158,8 @@ Para propagar corretamente o código de saída ao terminal/CI, acrescente `exit 
 
 O relatório HTML é gerado em `StrykerOutput/<execução>/reports/mutation-report.html` (o diretório está no `.gitignore`). Abra o arquivo no navegador e selecione cada serviço para ver linhas, substituições e status. Consulte primeiro `Survived` e `NoCoverage`; para sobreviventes de uma regra, crie ou fortaleça um teste que confira o comportamento observável, e execute de novo o piloto.
 
+No GitHub Actions, o workflow `Testes` roda primeiro a suíte normal e depois o Stryker. O HTML fica disponível em **Actions → execução do workflow → Artifacts**, no artifact `relatorio-stryker-<run_id>-<run_attempt>`, inclusive quando o threshold falha (se o Stryker tiver gerado o arquivo).
+
 ### Como interpretar o score
 
 - O score oficial do Stryker considera os mutantes que a ferramenta inclui no cálculo; não compare resultados com escopos ou seleções de testes diferentes.
@@ -166,8 +168,10 @@ O relatório HTML é gerado em `StrykerOutput/<execução>/reports/mutation-repo
 - Resultado registrado: 1.084 testes descobertos; 441 mutantes criados, 254 ignorados, 187 testados, 172 mortos, 15 sobreviventes, zero timeout/erro e score 91,98%. Tempo total aproximado: 2min52s. O relatório guardado localmente fica em `StrykerOutput/piloto-suite-completa/reports/mutation-report.html`.
 - Dos 15 sobreviventes, 11 estão fora de `MoverAsync`, em outros métodos desses serviços. Nos métodos de movimentação, o relatório aponta duas alterações de `OrderBy` para `OrderByDescending` (ordem usada para determinar vizinhos) e duas mutações em mensagens de validação. Verifique se os testes confirmam a ordem e o contrato de erro; a pontuação total não isola esses métodos.
 - O resultado anterior de 51,34% usava os mesmos arquivos e apenas 40 testes selecionados; não é comparável ao piloto com a suíte completa.
+- **Gate do CI:** `thresholds.break = 80` é o mínimo aceitável; abaixo disso Stryker retorna código diferente de zero e o workflow falha. `thresholds.high = 90` marca a faixa de score bom e `thresholds.low = 80` a faixa aceitável com alerta. O piloto marcou 91,98%, deixando 11,98 pontos até a falha e 1,98 ponto acima da faixa boa. O limite impede quedas grandes como o resultado restrito de 51,34%.
+- Os limites são uma política inicial, não uma meta universal. Score de 90% ou mais está na faixa boa; entre 80% e 90% permanece aceitável, mas deve gerar investigação; abaixo de 80% falha o CI. Ao receber alerta/falha, baixe o artifact, inspecione sobreviventes, adicione asserts para comportamentos relevantes e rode o workflow de novo. Não reduza ou ignore o limite apenas para tornar o pipeline verde; se o escopo dos arquivos mudar legitimamente, registre a justificativa e estabeleça uma nova referência com execução completa.
 
-O mutation testing complementa cobertura de linha/ramo; não a substitui. Este piloto é local/manual e não define um limiar de qualidade nem adiciona Stryker ao CI.
+O mutation testing complementa cobertura de linha/ramo; não a substitui. O gate mede os dois arquivos configurados (não exclusivamente os métodos `MoverAsync`) e não substitui a etapa normal de testes do workflow.
 
 ## Tabela de decisão do Mover Cartão
 

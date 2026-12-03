@@ -178,7 +178,14 @@ As contagens desta fase foram calculadas somando os casos de cada suíte; confir
 - Limite de escopo descoberto: limitar `mutate` aos dois caminhos seleciona arquivos completos; tentativas com faixas `{80..154}` e `{78..127}` foram ignoradas pelo Stryker (441 mutantes removidos; sem score). Portanto, 91,98% é o resultado dos **arquivos** com a suíte descoberta, não uma pontuação isolada apenas dos métodos de movimentação.
 - Experimentos de escopo não comparáveis: com os mesmos arquivos e filtro de 40 testes, o score foi 51,34% (96 mortos, 15 sobreviventes entre 187 testados); esse valor não representa a suíte completa. Com `**/*.cs`, foram 205 testados, 148 mortos, 57 sobreviventes e 37,19%, mas o escopo era amplo demais. Não usar nenhum dos dois como score atual.
 - Aprendizado: iniciar a CLI dentro de `Kanban.Api` é necessário porque a configuração informa um projeto de teste explicitamente; executar a partir da raiz coloca o Stryker em contexto de solução. Após executar, conferir o caminho impresso pelo Stryker e abrir o relatório HTML para ver caminho/linha/substituição; não presumir diretório sem consultar a saída.
-- Não foi configurado limiar arbitrário nem integração com CI. O mutation testing complementa, mas não substitui, a suíte normal e a cobertura.
+- Na execução piloto inicial ainda não havia threshold nem integração com CI; a decisão posterior e o gate configurado estão registrados abaixo. O mutation testing complementa, mas não substitui, a suíte normal e a cobertura.
+
+### Integração ao CI e threshold inicial
+
+- Decisão: configurar 90% como faixa boa (`high`), 80% como mínimo aceitável (`low`) e falha (`break`) abaixo de 80%, para os arquivos selecionados. O piloto com a suíte descoberta marcou 91,98%; há 11,98 pontos até a falha e 1,98 ponto acima da faixa boa. Isso evita que uma queda grande (como 51,34% da execução anterior com só 40 testes) passe como resultado aceitável. É um ponto de partida operacional, a ser revisto com histórico de execuções, não um padrão universal.
+- `.github/workflows/tests.yml` restaura o manifesto local de ferramentas, executa a suíte normal, depois roda Stryker 5.2.0 e publica o HTML como artifact `relatorio-stryker-<run_id>-<run_attempt>` mesmo em caso de falha.
+- `stryker-config.json` define `thresholds.high=90`, `thresholds.low=80` e `thresholds.break=80`. `high` marca score bom, `low` a faixa aceitável com alerta e `break` faz o Stryker retornar código não-zero abaixo do mínimo; então o GitHub Actions marca o job como falho.
+- Para diagnosticar uma falha, abrir o artifact na execução do workflow, revisar `Survived`/`NoCoverage`, corrigir lacunas relevantes nos testes e executar novamente. Não baixar o limite apenas para contornar falha; mudanças legítimas de escopo exigem documentar a nova linha de base.
 
 ## Convenção de commits
 
