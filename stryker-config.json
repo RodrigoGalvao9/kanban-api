@@ -1,0 +1,17 @@
+{
+  "stryker-config": {
+    "project": "Kanban.Api.csproj",
+    "test-projects": [
+      "../tests/Kanban.Api.Tests/Kanban.Api.Tests.csproj"
+    ],
+    "mutate": [
+      "Application/CartaoService.cs",
+      "Application/ColunaService.cs"
+    ],
+    "concurrency": 4,
+    "reporters": [
+      "progress",
+      "html"
+    ]
+  }
+}

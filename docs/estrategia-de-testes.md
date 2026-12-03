@@ -18,6 +18,7 @@ Como os testes do back-end estão organizados, por que foram feitos assim e o qu
 | SQLite em memória | banco dos testes (com as migrations reais aplicadas) |
 | `coverlet.collector` | coleta de cobertura |
 | ReportGenerator | relatório de cobertura em HTML |
+| Stryker.NET 5.2.0 | mutation testing dos serviços de cartão e coluna; ferramenta local fixada em `.config/dotnet-tools.json` |
 
 O projeto de testes fica em `tests/Kanban.Api.Tests`, ao lado do projeto da API, e os dois são ligados por uma solução na raiz.
 
@@ -123,7 +124,7 @@ Antes de olhar o percentual, confira o total que o sustenta (linhas, ramos e mé
 | Segurança | feito | `Seguranca/` e `Infraestrutura/`; panorama completo em [seguranca.md](seguranca.md) |
 | Contrato (snapshot do OpenAPI) | fase 5 | pendente |
 | Concorrência | fase 5 | pendente |
-| Mutation testing | fase 5 | pendente |
+| Mutation testing | piloto feito | Stryker nos arquivos `CartaoService.cs` e `ColunaService.cs`; resultado e limites abaixo |
 
 ## Medições de cobertura registradas
 
@@ -131,6 +132,42 @@ Antes de olhar o percentual, confira o total que o sustenta (linhas, ramos e mé
 - Fim da fase 4: 100% das linhas (491 de 491), 99% dos ramos (107 de 108) e 86 de 86 métodos.
 - Essas medições são históricas, não foram refeitas para a suíte atual e não devem ser tomadas como a cobertura atual. Gere um novo relatório conforme a seção "Cobertura" antes de usar esses percentuais como estado presente.
 - O que o 100% **não** diz: apenas que cada linha foi executada, e não que algum teste confere o resultado dela. Quem responde se os testes pegam bugs é o mutation testing.
+
+## Mutation testing (Stryker.NET)
+
+Mutation testing altera temporariamente expressões do código de produção (por exemplo, `>=` para `>`), executa testes e verifica se eles percebem a mudança. Um mutante **morto** foi detectado por pelo menos um teste; um **sobrevivente** não mudou o resultado observado; **NoCoverage** significa que os testes daquela execução não passaram pela linha. Sobrevivente não é automaticamente bug: revise o código e o relatório antes de acrescentar teste ou descartar a mutação como equivalente.
+
+### Como instalar/restaurar e executar (PowerShell, na raiz)
+
+O manifesto local fixa a versão para que todos usem a mesma ferramenta. Na primeira vez, ou depois de clonar:
+
+```powershell
+dotnet tool restore
+```
+
+Execute o piloto configurado. O diretório atual precisa ser `Kanban.Api`, porque o Stryker deve detectar o projeto da API, não o contexto de solução:
+
+```powershell
+Push-Location Kanban.Api
+dotnet stryker --config-file ../stryker-config.json --configuration Release --concurrency 4
+$resultado = $LASTEXITCODE
+Pop-Location
+```
+
+Para propagar corretamente o código de saída ao terminal/CI, acrescente `exit $resultado` após `Pop-Location`. O comando usa os dois arquivos definidos em `mutate` e, sem `test-case-filter`, todos os testes descobertos no projeto configurado. Para uma investigação rápida, pode-se passar `--test-case-filter` na linha de comando; nesse caso, registre que o resultado é de uma seleção de testes, não da suíte inteira.
+
+O relatório HTML é gerado em `StrykerOutput/<execução>/reports/mutation-report.html` (o diretório está no `.gitignore`). Abra o arquivo no navegador e selecione cada serviço para ver linhas, substituições e status. Consulte primeiro `Survived` e `NoCoverage`; para sobreviventes de uma regra, crie ou fortaleça um teste que confira o comportamento observável, e execute de novo o piloto.
+
+### Como interpretar o score
+
+- O score oficial do Stryker considera os mutantes que a ferramenta inclui no cálculo; não compare resultados com escopos ou seleções de testes diferentes.
+- Mutantes `Ignored` podem ter sido removidos pelo filtro ou por otimização; o relatório/log explica o motivo. `NoCoverage` não foi exercitado e não deve ser contado como “morto”.
+- Este piloto restringe **arquivos**, não métodos: o Stryker 5.2.0 aceitou `Application/CartaoService.cs` e `Application/ColunaService.cs`, mas os padrões com faixas `{início..fim}` testados aqui ignoraram todos os mutantes. Assim, o score inclui código fora de `MoverAsync`.
+- Resultado registrado: 1.084 testes descobertos; 441 mutantes criados, 254 ignorados, 187 testados, 172 mortos, 15 sobreviventes, zero timeout/erro e score 91,98%. Tempo total aproximado: 2min52s. O relatório guardado localmente fica em `StrykerOutput/piloto-suite-completa/reports/mutation-report.html`.
+- Dos 15 sobreviventes, 11 estão fora de `MoverAsync`, em outros métodos desses serviços. Nos métodos de movimentação, o relatório aponta duas alterações de `OrderBy` para `OrderByDescending` (ordem usada para determinar vizinhos) e duas mutações em mensagens de validação. Verifique se os testes confirmam a ordem e o contrato de erro; a pontuação total não isola esses métodos.
+- O resultado anterior de 51,34% usava os mesmos arquivos e apenas 40 testes selecionados; não é comparável ao piloto com a suíte completa.
+
+O mutation testing complementa cobertura de linha/ramo; não a substitui. Este piloto é local/manual e não define um limiar de qualidade nem adiciona Stryker ao CI.
 
 ## Tabela de decisão do Mover Cartão
 
@@ -229,4 +266,4 @@ Sugestão para a primeira sessão: "Explorar o Mover Cartão pelo Swagger, tenta
 2. Regras e Mover: feita.
 3. Técnicas (particionamento, valor-limite, tabela de decisão): feita.
 4. Segurança: feita (ver [seguranca.md](seguranca.md)).
-5. Extras: snapshot do contrato, sequências de movimentos, concorrência, velocidade da suíte e mutation testing.
+5. Extras: mutation testing piloto feito; snapshot do contrato, sequências de movimentos, concorrência e velocidade da suíte permanecem como itens da fase, conforme o diário.

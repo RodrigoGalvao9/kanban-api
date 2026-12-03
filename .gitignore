@@ -178,6 +178,7 @@ coverage*.xml
 coverage*.info
 TestResults/
 coveragereport/
+StrykerOutput/
 
 # Visual Studio code coverage results
 *.coverage

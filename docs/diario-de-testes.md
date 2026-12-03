@@ -168,6 +168,18 @@ As contagens desta fase foram calculadas somando os casos de cada suíte; confir
 - Um teste de infraestrutura verifica que a mensagem específica do serviço não aparece na resposta; o teste HTTP de conteúdo hostil também verifica o status 409, o JSON e a ausência do payload na resposta.
 - A contagem e as medições de cobertura acima devem ser tratadas como snapshots; consulte o Test Explorer e gere um novo relatório para obter os valores atuais.
 
+## Fase 5: piloto de mutation testing com Stryker.NET
+
+- Ferramenta local fixada em `dotnet-stryker` 5.2.0 no manifesto `.config/dotnet-tools.json`; `dotnet tool restore` restaura a versão do projeto.
+- Configuração em `stryker-config.json`: executa a partir de `Kanban.Api`, usa `Kanban.Api.csproj`, seleciona `CartaoService.cs` e `ColunaService.cs`, sem filtro de testes. A descoberta do VSTest (`dotnet test tests/Kanban.Api.Tests/Kanban.Api.Tests.csproj -c Release --no-build --list-tests`) listou **1.084 casos**; a suíte foi descoberta e usada pelo Stryker, mas não houve uma execução convencional posterior de `dotnet test` nesta etapa.
+- Comando usado no PowerShell (raiz do repositório): `Push-Location Kanban.Api; dotnet stryker --config-file ../stryker-config.json --configuration Release --concurrency 4 --output ../StrykerOutput/piloto-suite-completa; $resultado = $LASTEXITCODE; Pop-Location; exit $resultado`.
+- Resultado do Stryker 5.2.0: 441 mutantes criados; 237 ignorados pelo filtro de mutação e 17 pelo filtro de blocos já cobertos; 187 testados, 172 mortos, 15 sobreviventes, zero timeout e zero erros. Score oficial **91,98%**. Duração total indicada: 2min51,9s.
+- Relatório HTML: `StrykerOutput/piloto-suite-completa/reports/mutation-report.html` (saída ignorada pelo Git). No relatório, os 15 sobreviventes incluem 11 em métodos fora de `MoverAsync`, embora estejam nos dois arquivos selecionados. Nos métodos de movimentação, foram identificadas mutações `OrderBy` → `OrderByDescending` em cada serviço e alterações de mensagem de validação; revisar o detalhe no HTML e avaliar testes que comprovem ordem/regras e contrato de erro.
+- Limite de escopo descoberto: limitar `mutate` aos dois caminhos seleciona arquivos completos; tentativas com faixas `{80..154}` e `{78..127}` foram ignoradas pelo Stryker (441 mutantes removidos; sem score). Portanto, 91,98% é o resultado dos **arquivos** com a suíte descoberta, não uma pontuação isolada apenas dos métodos de movimentação.
+- Experimentos de escopo não comparáveis: com os mesmos arquivos e filtro de 40 testes, o score foi 51,34% (96 mortos, 15 sobreviventes entre 187 testados); esse valor não representa a suíte completa. Com `**/*.cs`, foram 205 testados, 148 mortos, 57 sobreviventes e 37,19%, mas o escopo era amplo demais. Não usar nenhum dos dois como score atual.
+- Aprendizado: iniciar a CLI dentro de `Kanban.Api` é necessário porque a configuração informa um projeto de teste explicitamente; executar a partir da raiz coloca o Stryker em contexto de solução. Após executar, conferir o caminho impresso pelo Stryker e abrir o relatório HTML para ver caminho/linha/substituição; não presumir diretório sem consultar a saída.
+- Não foi configurado limiar arbitrário nem integração com CI. O mutation testing complementa, mas não substitui, a suíte normal e a cobertura.
+
 ## Convenção de commits
 
 Daqui em diante, Conventional Commits. Exemplos usados nesta fase:
