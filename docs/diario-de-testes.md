@@ -113,6 +113,61 @@ Sugeridos ao fim de cada bloco, para provar que os testes derrubam o bug certo: 
 - Decisões de produto que os testes de caracterização deixaram em aberto: sensibilidade a maiúsculas no nome, limite antes ou depois do aparo, contagem UTF-16.
 - Cobertura não remedida depois da fase 3.
 
+## Fase 4: segurança
+
+As contagens desta fase foram calculadas somando os casos de cada suíte; confirmar com `dotnet test`.
+
+### Bloco 1: overposting (+13)
+
+- Campos de controle (`id`, `quadroId`, `colunaId`, `posicao`) e campos alheios enviados em criar, editar e mover, além de `quadroId` e `colunaDestinoId` na query string.
+- A prova é sempre pela **ordem** (enviar `posicao = 1` colocaria o item em primeiro se fosse obedecido) e pelo recurso que não mudou.
+- Registrada a postura permissiva: campos desconhecidos são ignorados em silêncio.
+- Foi criada a etiqueta `Ameaca`.
+
+### Bloco 2: entradas malformadas (+367)
+
+- JSON quebrado ou de forma errada, tipos trocados, `Content-Type` fora do padrão, corpo gigante, texto hostil (caractere nulo, RTL, substituto solto), ids inválidos na rota e no corpo, métodos errados e rotas inexistentes.
+- Testes que não gravam nada passaram a compartilhar uma fábrica por classe (`IClassFixture`).
+- **Achado:** os erros de JSON vazavam nomes de tipos e posições internas. Corrigido com uma resposta de modelo inválido sanitizada, e os testes de vazamento guardam a correção.
+- Observação de produto ainda em aberto: um nome feito só de espaço de largura zero parece vazio.
+
+### Bloco 3: injeção e conteúdo hostil (+228)
+
+- SQL injection em nome e descrição, com a contagem das três tabelas conferida no banco depois de cada ataque, e um caso de segunda ordem (nome malicioso já gravado, relido numa checagem de duplicidade).
+- HTML e script: o texto é devolvido idêntico, em JSON, sem `<` nem `>` crus no corpo bruto. A mensagem de 409 repete o nome enviado, o que fica registrado como risco para o front.
+- Varredura estática confirmou que não há SQL escrito à mão.
+
+### Bloco 4: CORS e cabeçalhos (+43)
+
+- Origem permitida (incluindo respostas de erro), origens negadas (porta, esquema, prefixo, `null`, subdomínio), preflight de todos os métodos e rotas, preflight que não executa a ação, requisições "simples" de origem negada recusadas com 415.
+- **Achado:** faltava `X-Content-Type-Options: nosniff`. Corrigido com um middleware que usa `OnStarting`, porque o tratador de exceções limpa a resposta.
+
+### Bloco 5: dependências e varredura (+7, e depois +4)
+
+- Auditoria de dependências sem achados, `Directory.Build.props` para falhar o build com vulnerabilidade alta ou crítica, e varredura estática (`scripts/varredura-seguranca.ps1`) sem ocorrências.
+- Testes de arquitetura por reflexão: nenhuma ação de controller recebe entidade, nenhum Service devolve entidade, nenhum DTO de entrada declara campos de controle.
+- Documentação (Swagger e OpenAPI) só em desenvolvimento.
+- **Achado:** na verificação manual do limite de 64 KB do Kestrel, o corpo grande devolveu **500** em vez de 413. O handler global não reconhecia a exceção do servidor. Correção implementada: devolver o status original com mensagem fixa, coberta por teste do handler (+4 testes). A verificação manual do 413 depois da correção ainda precisa ser registrada.
+- Cobertura medida de novo: 100% das linhas (491), 99% dos ramos (107 de 108), 86 de 86 métodos.
+
+### Lições da fase
+
+- **Testes de segurança são mais valiosos quando nascem vermelhos.** Dois dos três achados (vazamento no JSON e `nosniff`) apareceram como testes falhando; o terceiro (413 virando 500) só apareceu na verificação manual, porque o servidor de teste não é o Kestrel.
+- **O que o ambiente de teste não exercita precisa de verificação manual registrada** (limite do Kestrel, `Server`, HSTS).
+- **Um teste por reflexão fecha a porta antes de alguém usá-la:** o campo perigoso no DTO é barrado pela estrutura, e não só pelo comportamento.
+
+## Estado ao fim da fase 4
+
+- A estimativa histórica de 1076 casos, calculada somando as suítes, diverge da descoberta atual: o Test Explorer lista 1067 testes como aprovados nesta revisão. Use `dotnet test` para verificar a suíte no ambiente local; a quantidade pode mudar com os casos gerados por teorias.
+- Segurança coberta em famílias de ameaça documentadas em [seguranca.md](seguranca.md).
+- Pendências para a fase 5: snapshot do contrato, sequências de movimentos, concorrência, velocidade da suíte e mutation testing.
+
+## Atualização posterior: conflito 409 sem eco do payload
+
+- As exceções de conflito agora são convertidas pelo handler global para o detalhe fixo `Já existe um recurso com os dados informados.`, independentemente do recurso.
+- Um teste de infraestrutura verifica que a mensagem específica do serviço não aparece na resposta; o teste HTTP de conteúdo hostil também verifica o status 409, o JSON e a ausência do payload na resposta.
+- A contagem e as medições de cobertura acima devem ser tratadas como snapshots; consulte o Test Explorer e gere um novo relatório para obter os valores atuais.
+
 ## Convenção de commits
 
 Daqui em diante, Conventional Commits. Exemplos usados nesta fase:

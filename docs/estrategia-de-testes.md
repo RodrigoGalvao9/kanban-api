@@ -38,7 +38,9 @@ tests/Kanban.Api.Tests/
 ├── Cascata/        efeitos de apagar quadro e coluna
 ├── Particionamento/ classes de equivalência de Nome, Cor e Descricao (+ ParticionamentoBase)
 ├── ValorLimite/    bordas de tamanho de Nome e Descricao e valores extremos de Cor
-└── Infraestrutura/ comportamento em erro inesperado (500)
+├── Seguranca/      overposting, entradas malformadas, injeção, conteúdo hostil, CORS, cabeçalhos,
+│                   documentação em produção e testes de arquitetura por reflexão
+└── Infraestrutura/ erro inesperado (500) e tratamento de erros do servidor (handler global)
 ```
 
 ## Etiquetas (traits)
@@ -47,10 +49,11 @@ Todo teste carrega etiquetas que permitem rodar só uma parte da bateria.
 
 | Etiqueta | Valores |
 |---|---|
-| `Camada` | `Http`, `Service` |
+| `Camada` | `Http`, `Service`, `Estrutura`, `Infraestrutura` |
 | `Tecnica` | `CaixaPreta`, `CaixaBranca`, `CaixaCinza` |
 | `Categoria` | `Seguranca` |
 | `Desenho` | `Particionamento`, `ValorLimite`, `TabelaDeDecisao` (técnica de desenho do caso) |
+| `Ameaca` | `Overposting`, `EntradaMalformada`, `Injecao`, `ConteudoHostil`, `Cors`, `Cabecalhos`, `ExposicaoDeInformacao` |
 
 Os testes usam `DisplayName` com uma frase legível, para o relatório de falhas dizer em português o que quebrou.
 
@@ -65,6 +68,7 @@ dotnet test --filter "Camada=Service"
 dotnet test --filter "Tecnica=CaixaBranca"
 dotnet test --filter "Categoria=Seguranca"
 dotnet test --filter "Desenho=ValorLimite"
+dotnet test --filter "Ameaca=Cors"
 ```
 
 ### Cobertura (PowerShell, na raiz do repositório)
@@ -116,16 +120,16 @@ Antes de olhar o percentual, confira o total que o sustenta (linhas, ramos e mé
 | Análise de valor-limite | feito | `ValorLimite/` (tamanhos e valores extremos) e `Mover*LimitesTests` (limiar de reindexação: diferenças 1, 2, 3 e 4) |
 | Tabela de decisão | feito | `MoverCartaoDecisaoTests`: 7 regras e 8 casos de precedência |
 | Transição de estados | fase 5 | sequências de movimentos com invariantes |
-| Segurança | fase 4 (começou) | erro inesperado sem vazamento; falta overposting, injeção, entradas malformadas, CORS |
+| Segurança | feito | `Seguranca/` e `Infraestrutura/`; panorama completo em [seguranca.md](seguranca.md) |
 | Contrato (snapshot do OpenAPI) | fase 5 | pendente |
 | Concorrência | fase 5 | pendente |
 | Mutation testing | fase 5 | pendente |
 
-## Resultado da cobertura (medido no fim da fase 2)
+## Medições de cobertura registradas
 
-- Linhas: 100% (relatório da bateria completa, com 113 testes).
-- Ramos: sem ramos descobertos no relatório da bateria completa.
-- Depois da fase 3 a cobertura **não foi medida de novo**. Como as novas suítes só exercitam caminhos já cobertos, a expectativa é que continue em 100%, mas vale repetir a medição antes de fechar a fase 4.
+- Fim da fase 2: 100% das linhas e dos ramos no relatório da bateria então existente.
+- Fim da fase 4: 100% das linhas (491 de 491), 99% dos ramos (107 de 108) e 86 de 86 métodos.
+- Essas medições são históricas, não foram refeitas para a suíte atual e não devem ser tomadas como a cobertura atual. Gere um novo relatório conforme a seção "Cobertura" antes de usar esses percentuais como estado presente.
 - O que o 100% **não** diz: apenas que cada linha foi executada, e não que algum teste confere o resultado dela. Quem responde se os testes pegam bugs é o mutation testing.
 
 ## Tabela de decisão do Mover Cartão
@@ -224,5 +228,5 @@ Sugestão para a primeira sessão: "Explorar o Mover Cartão pelo Swagger, tenta
 1. Fundação: feita.
 2. Regras e Mover: feita.
 3. Técnicas (particionamento, valor-limite, tabela de decisão): feita.
-4. Segurança: overposting, injeção, entradas malformadas, CORS, dependências.
-5. Extras: snapshot do contrato, concorrência, mutation testing e sequências de movimentos.
+4. Segurança: feita (ver [seguranca.md](seguranca.md)).
+5. Extras: snapshot do contrato, sequências de movimentos, concorrência, velocidade da suíte e mutation testing.

@@ -3,6 +3,8 @@
 API REST para gerenciar quadros, colunas e cartões, no estilo Kanban.
 Este repositório contém apenas o **back-end**. O front-end (Angular) fica em um repositório separado.
 
+> **Atenção:** a API não tem autenticação nem autorização e foi configurada para uso local em desenvolvimento. Não a exponha a uma rede sem implementar as proteções descritas em [segurança](docs/seguranca.md).
+
 ## Tecnologias
 
 - .NET 10 / ASP.NET Core Web API (com Controllers)
@@ -127,8 +129,11 @@ Os erros seguem o formato `ProblemDetails` (RFC 9457), com `status`, `title` e `
 |---|---|
 | 400 | Dados inválidos (nome vazio, cor fora de 1-4, texto grande demais) ou referências de posição incoerentes |
 | 404 | Quadro, coluna ou cartão não encontrado |
-| 409 | Nome duplicado dentro do seu escopo |
+| 409 | Nome duplicado dentro do seu escopo; `detail` é genérico e não repete o nome enviado |
+| 413 | Corpo da requisição acima do limite de 64 KB no Kestrel |
 | 500 | Erro inesperado (bug) |
+
+As respostas de erro incluem `status`, `title` e `detail`. O formato é `ProblemDetails`; a validação do MVC usa `application/problem+json`, enquanto o handler global atualmente responde com `application/json`.
 
 ## CORS
 
@@ -149,6 +154,9 @@ dotnet ef database update
 
 - [Diário de bordo](docs/diario-de-bordo.md): o passo a passo da construção e o que foi aprendido
 - [Decisões de engenharia](docs/decisoes-de-engenharia.md): o que foi decidido e por quê
+- [Estratégia de testes](docs/estrategia-de-testes.md): organização, execução, cobertura e itens pendentes
+- [Diário de testes](docs/diario-de-testes.md): histórico da criação e evolução da suíte
+- [Segurança](docs/seguranca.md): ameaças cobertas, limitações e checklist antes de publicar
 
 ## Testes
 
@@ -164,4 +172,4 @@ O projeto segue [Conventional Commits](https://www.conventionalcommits.org/pt-br
 
 ## Status
 
-Back-end com as 14 operações implementadas, coberto por 113 testes automatizados.
+As 14 operações do back-end estão implementadas. A suíte automatizada cobre regras funcionais, segurança e infraestrutura; execute `dotnet test` para verificar o estado atual.

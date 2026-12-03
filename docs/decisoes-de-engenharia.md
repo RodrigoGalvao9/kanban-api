@@ -148,13 +148,75 @@ Cada decisão com o contexto, a escolha e o motivo. Quando relevante, o que muda
 - **Escolha:** os testes HTTP verificam a ordem, não os números. A caixa-branca confere posições exatas.
 - **Motivo:** o passo de 1000 é detalhe interno e pode mudar sem quebrar o contrato.
 
+## Segurança
+
+Panorama completo em [seguranca.md](seguranca.md).
+
+### D26. Campos desconhecidos no corpo são ignorados em silêncio
+
+- **Escolha:** postura permissiva, sem recusar o campo extra.
+- **Alternativa:** recusar com 400 qualquer campo que a API não conheça. Pega erros de digitação do cliente, mas pode quebrar clientes antigos quando o contrato evoluir.
+- **Garantia:** a defesa contra overposting é a ausência dos campos de controle nos DTOs de entrada, verificada por testes de comportamento e por reflexão.
+
+### D27. A API não sanitiza nome nem descrição
+
+- **Escolha:** gravar e devolver o texto como veio. Filtrar `<` e `>` no servidor bloquearia nomes legítimos e daria falsa sensação de segurança.
+- **Consequência:** escapar é responsabilidade de quem exibe. No front, nunca usar `[innerHTML]` nem `bypassSecurityTrust*` com esses campos.
+
+### D28. Mensagens de erro de JSON inválido são sanitizadas
+
+- **Motivo:** a mensagem padrão revelava nomes de tipos e posições internas.
+- **Escolha:** a resposta de modelo inválido troca as mensagens do leitor de JSON por um texto genérico e mantém as de validação.
+
+### D29. `X-Content-Type-Options: nosniff` em toda resposta
+
+- **Escolha:** middleware com `OnStarting`, porque o tratador de exceções limpa a resposta e um cabeçalho colocado direto se perderia nos erros.
+
+### D30. CORS com uma origem fixa, sem credenciais e sem curinga
+
+- **Escolha:** só `http://localhost:4200`, escrita no código.
+- **Revisitar quando:** houver outro ambiente (ler da configuração).
+
+### D31. Sem autenticação nem autorização
+
+- **Escolha:** a API é só para uso local. Ver o checklist de publicação em `seguranca.md`.
+
+### D32. Documentação da API só em desenvolvimento
+
+- **Escolha:** Swagger e OpenAPI dentro de `IsDevelopment()`, com teste em ambiente de produção.
+
+### D33. Build falha com vulnerabilidade alta ou crítica
+
+- **Escolha:** `Directory.Build.props` com `NuGetAuditMode=all` e `NU1903;NU1904` como erro.
+- **Custo:** uma advisory nova pode quebrar o build sem mudança no código. A saída é atualizar o pacote ou suprimir o aviso.
+
+### D34. Erros de requisição do servidor devolvem o status original
+
+- **Contexto:** o corpo acima do limite devolvia 500 porque o handler global não reconhecia a exceção do Kestrel.
+- **Escolha:** o handler devolve o status da exceção (ex.: 413), com mensagem fixa, para não repassar detalhes do servidor. 500 continua reservado a bug real.
+
+### D35. Limite de 64 KB no corpo da requisição
+
+- **Motivo:** o maior corpo legítimo (uma descrição de 2500 caracteres) tem poucos KB, e o padrão do Kestrel é de dezenas de MB.
+- **Verificação:** só manual, porque o servidor de teste não é o Kestrel.
+
+### D36. Detalhe genérico para conflitos
+
+- **Contexto:** as exceções de conflito continham mensagens específicas de cada recurso, que o handler global poderia expor em `detail`.
+- **Escolha:** responder todo 409 com `Já existe um recurso com os dados informados.`, sem repassar mensagem específica nem conteúdo enviado pelo cliente.
+- **Garantia:** teste do handler verifica a padronização; o teste HTTP de conteúdo hostil confirma que a resposta JSON não ecoa o payload.
+
 ## Pontos em aberto
 
-- Testes automatizados: fases 1 a 3 concluídas; faltam segurança (fase 4) e extras (fase 5). Ver `estrategia-de-testes.md`.
+- Testes automatizados: fases 1 a 4 concluídas; falta a fase 5 (extras). Ver `estrategia-de-testes.md`.
 - Comportamentos hoje registrados por testes de caracterização, **sem decisão tomada**:
   - O nome é sensível a maiúsculas (`"Trabalho"` e `"trabalho"` são nomes diferentes).
   - O limite de tamanho vale para o texto enviado, antes de remover espaços das pontas.
   - O limite conta unidades UTF-16, então um emoji vale 2.
+- Nome feito só de caracteres invisíveis (como o espaço de largura zero): os testes só garantem que não dá erro 500; é preciso decidir se isso deve ser aceito.
+- Origem do CORS na configuração, em vez de fixa no código.
+- Para uma eventual publicação: autenticação, HSTS, ocultar o cabeçalho `Server`, limitação de taxa (ver `seguranca.md`).
+- A última medição conhecida de cobertura é histórica (fim da fase 4); gerar novo relatório para identificar o estado atual dos ramos cobertos.
 - Não existe `GET` de cartão ou coluna individual, então a descrição só é lida na resposta de criar/editar/mover. O "Abrir quadro" não traz descrição, como na especificação.
 - Nomes reais das cores.
 - Ordenação do SQLite sensível a maiúsculas e acentos.

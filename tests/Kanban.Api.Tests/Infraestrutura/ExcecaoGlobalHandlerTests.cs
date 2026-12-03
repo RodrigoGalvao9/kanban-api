@@ -1,0 +1,75 @@
+using System.Text.Json;
+using Kanban.Api.Application.Excecoes;
+using Kanban.Api.Infrastructure;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using HttpJsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
+using Xunit;
+
+namespace Kanban.Api.Tests.Infraestrutura;
+
+[Trait("Camada", "Infraestrutura")]
+[Trait("Tecnica", "CaixaBranca")]
+[Trait("Categoria", "Seguranca")]
+[Trait("Ameaca", "ExposicaoDeInformacao")]
+public class ExcecaoGlobalHandlerTests
+{
+    private const string MensagemInterna = "detalhe interno que nao pode vazar";
+
+    private static async Task<(bool Tratada, int Status, string Corpo)> ExecutarAsync(Exception excecao)
+    {
+        var servicos = new ServiceCollection();
+        servicos.Configure<HttpJsonOptions>(_ => { });
+        using var provedor = servicos.BuildServiceProvider();
+        var contexto = new DefaultHttpContext
+        {
+            RequestServices = provedor
+        };
+        contexto.Response.Body = new MemoryStream();
+
+        var handler = ActivatorUtilities.CreateInstance<ExcecaoGlobalHandler>(provedor);
+        var tratada = await handler
+            .TryHandleAsync(contexto, excecao, CancellationToken.None);
+
+        contexto.Response.Body.Position = 0;
+        var corpo = await new StreamReader(contexto.Response.Body).ReadToEndAsync();
+        return (tratada, contexto.Response.StatusCode, corpo);
+    }
+
+    [Theory(DisplayName = "Erro de requisição do servidor devolve o status original, sem repassar a mensagem interna")]
+    [InlineData(400)]
+    [InlineData(413)]
+    [InlineData(431)]
+    public async Task ErroDoServidor_DevolveOStatusOriginal(int status)
+    {
+        var (tratada, statusDevolvido, corpo) = await ExecutarAsync(
+            new BadHttpRequestException(MensagemInterna, status));
+
+        Assert.True(tratada);
+        Assert.Equal(status, statusDevolvido);
+        Assert.DoesNotContain(MensagemInterna, corpo);
+        Assert.Equal(status, JsonDocument.Parse(corpo).RootElement.GetProperty("status").GetInt32());
+    }
+
+    [Fact(DisplayName = "Conflito devolve detalhe genérico sem expor mensagem específica")]
+    public async Task Conflito_DevolveDetalheGenerico()
+    {
+        var (tratada, status, corpo) = await ExecutarAsync(
+            new ConflitoException("Já existe um cartão com esse nome nesta coluna."));
+
+        Assert.True(tratada);
+        Assert.Equal(StatusCodes.Status409Conflict, status);
+        var detalhe = JsonDocument.Parse(corpo).RootElement.GetProperty("detail").GetString();
+        Assert.Equal("Já existe um recurso com os dados informados.", detalhe);
+        Assert.DoesNotContain("cartão", corpo);
+    }
+
+    [Fact(DisplayName = "Exceção desconhecida não é tratada pelo handler (segue para o 500 padrão)")]
+    public async Task ExcecaoDesconhecida_NaoETratada()
+    {
+        var (tratada, _, corpo) = await ExecutarAsync(new InvalidOperationException(MensagemInterna));
+
+        Assert.False(tratada);
+        Assert.Empty(corpo);
+    }
+}

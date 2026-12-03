@@ -135,8 +135,13 @@ Contexto: primeira experiência com ASP.NET Core e com a arquitetura em camadas 
 - Política `front` liberando `http://localhost:4200`, aplicada com `app.UseCors("front")` antes do `MapControllers`.
 - Verificado com `curl.exe` simulando o cabeçalho `Origin`, inclusive nas respostas de erro (o navegador esconde o corpo do erro se o cabeçalho faltar).
 
-## Estado atual
+## Estado ao fim da implementação inicial (registro histórico)
 
 - As 14 operações da especificação estão implementadas e testadas manualmente.
-- Não há testes automatizados.
+- Naquele momento, ainda não havia testes automatizados.
 - Próximos passos: discutir a estratégia de testes e depois iniciar o front-end Angular em repositório separado.
+
+## Atualização posterior
+
+- A suíte automatizada foi criada em `tests/Kanban.Api.Tests`; consulte o [diário de testes](diario-de-testes.md) e a [estratégia de testes](estrategia-de-testes.md) para o estado e os comandos atuais.
+- O tratamento de conflito foi padronizado: respostas 409 não expõem a mensagem específica do serviço nem repetem o conteúdo enviado pelo cliente.
