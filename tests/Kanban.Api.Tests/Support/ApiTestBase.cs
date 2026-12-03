@@ -1,18 +1,25 @@
 using Kanban.Api.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
+using System.Collections.Concurrent;
 
 namespace Kanban.Api.Tests.Support;
 
 public abstract class ApiTestBase : IDisposable
 {
+    private static readonly ConcurrentDictionary<(Type Classe, string Ambiente), Lazy<KanbanApiFactory>> Fabricas = new();
+
     private readonly KanbanApiFactory _factory;
 
     protected HttpClient Client { get; }
 
     protected ApiTestBase(string ambiente = "Development")
     {
-        _factory = new KanbanApiFactory(ambiente);
+        var chave = (GetType(), ambiente);
+        _factory = Fabricas.GetOrAdd(chave, static chave =>
+            new Lazy<KanbanApiFactory>(() => new KanbanApiFactory(chave.Ambiente)))
+            .Value;
         Client = _factory.CreateClient();
+        _factory.LimparBanco();
     }
 
     // Lê o banco de teste (para testes de caixa-cinza)
@@ -34,6 +41,5 @@ public abstract class ApiTestBase : IDisposable
     public void Dispose()
     {
         Client.Dispose();
-        _factory.Dispose();
     }
 }

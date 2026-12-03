@@ -53,6 +53,15 @@ public class KanbanApiFactory : WebApplicationFactory<Program>
         return host;
     }
 
+    public void LimparBanco()
+    {
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<KanbanDbContext>();
+        db.Database.ExecuteSqlRaw("DELETE FROM Cartoes");
+        db.Database.ExecuteSqlRaw("DELETE FROM Colunas");
+        db.Database.ExecuteSqlRaw("DELETE FROM Quadros");
+    }
+
     protected override void Dispose(bool disposing)
     {
         if (disposing)
