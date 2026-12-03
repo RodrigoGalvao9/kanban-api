@@ -9,15 +9,25 @@ public abstract class ApiTestBase : IDisposable
     private static readonly ConcurrentDictionary<(Type Classe, string Ambiente), Lazy<KanbanApiFactory>> Fabricas = new();
 
     private readonly KanbanApiFactory _factory;
+    private readonly bool _compartilharFabrica;
 
     protected HttpClient Client { get; }
 
-    protected ApiTestBase(string ambiente = "Development")
+    protected ApiTestBase(string ambiente = "Development", bool compartilharFabrica = true)
     {
-        var chave = (GetType(), ambiente);
-        _factory = Fabricas.GetOrAdd(chave, static chave =>
-            new Lazy<KanbanApiFactory>(() => new KanbanApiFactory(chave.Ambiente)))
-            .Value;
+        _compartilharFabrica = compartilharFabrica;
+        if (compartilharFabrica)
+        {
+            var chave = (GetType(), ambiente);
+            _factory = Fabricas.GetOrAdd(chave, static chave =>
+                new Lazy<KanbanApiFactory>(() => new KanbanApiFactory(chave.Ambiente)))
+                .Value;
+        }
+        else
+        {
+            _factory = new KanbanApiFactory(ambiente);
+        }
+
         Client = _factory.CreateClient();
         _factory.LimparBanco();
     }
@@ -41,5 +51,7 @@ public abstract class ApiTestBase : IDisposable
     public void Dispose()
     {
         Client.Dispose();
+        if (!_compartilharFabrica)
+            _factory.Dispose();
     }
 }

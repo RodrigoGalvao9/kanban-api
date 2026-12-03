@@ -12,7 +12,7 @@ namespace Kanban.Api.Tests.Infraestrutura;
 public class ErroInesperadoTests : ApiTestBase
 {
     // O que importa para segurança é o comportamento em produção
-    public ErroInesperadoTests() : base("Production") { }
+    public ErroInesperadoTests() : base("Production", compartilharFabrica: false) { }
 
     // Apaga uma tabela do banco de teste: qualquer consulta a ela passa a falhar
     // com um erro que a API não previu (nem é NaoEncontrado, nem Conflito).

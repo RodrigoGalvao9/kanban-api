@@ -8,7 +8,8 @@ public abstract class RespostasBase : ApiTestBase
 {
     protected const string OrigemPermitida = "http://localhost:4200";
 
-    protected RespostasBase(string ambiente = "Development") : base(ambiente) { }
+    protected RespostasBase(string ambiente = "Development", bool compartilharFabrica = true)
+        : base(ambiente, compartilharFabrica) { }
 
     protected static string? Cabecalho(HttpResponseMessage resposta, string nome) =>
         resposta.Headers.TryGetValues(nome, out var valores) ? string.Join(",", valores) : null;

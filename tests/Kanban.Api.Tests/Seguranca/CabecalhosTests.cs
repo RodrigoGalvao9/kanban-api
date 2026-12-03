@@ -26,7 +26,7 @@ public class CabecalhosDeSegurancaTests : RespostasBase
 [Trait("Ameaca", "Cabecalhos")]
 public class ErroInesperadoCabecalhosTests : RespostasBase
 {
-    public ErroInesperadoCabecalhosTests() : base("Production") { }
+    public ErroInesperadoCabecalhosTests() : base("Production", compartilharFabrica: false) { }
 
     private Task QuebrarOBancoAsync() =>
         AlterarBancoAsync(db => db.Database.ExecuteSqlRawAsync("DROP TABLE Quadros;"));
