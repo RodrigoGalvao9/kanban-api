@@ -14,7 +14,6 @@ Este repositório contém apenas o **back-end**. O front-end (Angular) fica no r
 ## Pré-requisitos
 
 - [.NET SDK 10](https://dotnet.microsoft.com/download)
-- Ferramenta do EF Core:
 
 ```bash
 dotnet tool install --global dotnet-ef --version "10.*"
@@ -22,16 +21,15 @@ dotnet tool install --global dotnet-ef --version "10.*"
 
 ## Como rodar
 
-```bash
-git clone https://github.com/RodrigoGalvao9/kanban-api.git
-cd kanban-api/Kanban.Api
+git clone --recurse-submodules https://github.com/RodrigoGalvao9/kanban-api.git
+cd kanban-api
 
-# cria o arquivo kanban.db aplicando as migrations
-dotnet ef database update
+# cria ou atualiza o banco
+$env:ConnectionStrings__Default = "Data Source=$PWD\Kanban.Api\kanban.db"
+dotnet run --project database\Kanban.Database
 
 # sobe a API
-dotnet run
-```
+dotnet run --project Kanban.Api
 
 A API responde em `http://localhost:5049`.
 
@@ -76,7 +74,7 @@ Kanban.Api/
 │   └── Excecoes/
 ├── Domain/            Entidades: Quadro, Coluna, Cartao e o enum Cor
 ├── Infrastructure/    KanbanDbContext (EF Core) e tratamento global de exceções
-├── Migrations/        Histórico de criação/alteração do banco
+├── Migrations/        Esquema está em outro projeto, mas as migrations são copiadas para cá(kanban-database)
 ├── Program.cs         Configuração e registro de serviços
 └── appsettings.json   Connection string do SQLite
 ```
@@ -163,14 +161,7 @@ Liberado apenas para `http://localhost:4200` (o front em desenvolvimento). Se a 
 
 ## Banco de dados
 
-SQLite, no arquivo `Kanban.Api/kanban.db` (ignorado pelo Git). Para recriar do zero, apague o arquivo e rode `dotnet ef database update`.
-
-Para criar uma nova migration depois de alterar o modelo:
-
-```bash
-dotnet ef migrations add NomeDaMigration
-dotnet ef database update
-```
+O esquema é mantido no repositório kanban-database. Para mudá-lo, crie uma nova migration lá, faça push, rode git submodule update --remote database aqui e ajuste o mapeamento na API.
 
 ## Documentação adicional
 
