@@ -1,7 +1,7 @@
 # Kanban API
 
 API REST para gerenciar quadros, colunas e cartões, no estilo Kanban.
-Este repositório contém apenas o **back-end**. O front-end (Angular) fica em um repositório separado.
+Este repositório contém apenas o **back-end**. O front-end (Angular) fica no repositório separado [kanban-web](https://github.com/RodrigoGalvao9/kanban-web).
 
 > **Atenção:** a API não tem autenticação nem autorização e foi configurada para uso local em desenvolvimento. Não a exponha a uma rede sem implementar as proteções descritas em [segurança](docs/seguranca.md).
 
