@@ -172,4 +172,4 @@ O projeto segue [Conventional Commits](https://www.conventionalcommits.org/pt-br
 
 ## Status
 
-As 14 operações do back-end estão implementadas. A suíte automatizada cobre regras funcionais, segurança e infraestrutura; execute `dotnet test` para verificar o estado atual.
+As 13 operações do back-end estão implementadas. A suíte automatizada cobre regras funcionais, segurança e infraestrutura; execute `dotnet test` para verificar o estado atual.
