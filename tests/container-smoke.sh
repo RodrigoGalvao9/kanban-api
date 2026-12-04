@@ -25,13 +25,13 @@ echo "Construindo a imagem do container..."
 echo "Iniciando a API na porta $KANBAN_API_PORT..."
 "${compose[@]}" up -d --force-recreate api
 
-curl --silent --fail "http://127.0.0.1:${KANBAN_API_PORT}/api/v1/quadros" >/dev/null
 
 url="http://127.0.0.1:${KANBAN_API_PORT}/openapi/v1.json"
 deadline=$((SECONDS + 60))
 while (( SECONDS < deadline )); do
-  if response="$(curl --silent --show-error --fail "$url" 2>/dev/null)" && grep -q '"openapi"' <<<"$response"; then
-	echo "Container smoke test passou: entrypoint executável, API iniciou e OpenAPI respondeu."
+    if response="$(curl --silent --show-error --fail "$url" 2>/dev/null)" && grep -q '"openapi"' <<<"$response"; then
+	curl --silent --show-error --fail "http://127.0.0.1:${KANBAN_API_PORT}/api/v1/quadros" >/dev/null
+	echo "Container smoke test passou: migrations aplicadas e API respondeu."
 	exit 0
   fi
   sleep 1
