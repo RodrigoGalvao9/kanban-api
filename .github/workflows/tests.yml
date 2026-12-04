@@ -30,6 +30,9 @@ jobs:
       - name: Executar testes
         run: dotnet test Kanban.slnx --no-restore --configuration Release
 
+      - name: Testar inicialização do container
+        run: bash tests/container-smoke.sh
+
       - name: Executar mutation testing
         run: dotnet stryker --config-file ../stryker-config.json --configuration Release --concurrency 4 --break-at 80 --output ../StrykerOutput/${{ github.run_id }}-${{ github.run_attempt }} --reporter progress --reporter html --reporter json
         working-directory: Kanban.Api

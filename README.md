@@ -42,6 +42,28 @@ A API responde em `http://localhost:5049`.
 
 Se a porta for outra, ela está em `Kanban.Api/Properties/launchSettings.json`.
 
+## Como rodar com Docker Compose
+
+No WSL 2 com Docker disponível, execute na raiz do repositório (para este workspace, `/mnt/c/Users/Rodrigo/Desktop/Codigo/kanban-api`):
+
+```bash
+cd /mnt/c/Users/Rodrigo/Desktop/Codigo/kanban-api
+docker compose up --build
+```
+
+O Compose inicia somente a API; o SQLite fica em um volume nomeado e as migrations são aplicadas automaticamente antes da API iniciar. A API fica disponível em `http://localhost:5049` e o Swagger em `http://localhost:5049/swagger`.
+
+Para validar a imagem e a inicialização real do container, rode o teste de fumaça no WSL 2 com Docker disponível:
+
+```sh
+cd /mnt/c/Users/Rodrigo/Desktop/Codigo/kanban-api
+bash tests/container-smoke.sh
+```
+
+O teste constrói a imagem sem cache, verifica no container que o entrypoint existe, é executável, tem shebang válido e não contém CRLF; em seguida inicia a API e valida o documento OpenAPI. Ele usa uma porta e um projeto Compose isolados e remove os containers e volumes temporários ao terminar. O build também normaliza as terminações de linha do script, mesmo que o arquivo de origem venha com CRLF.
+
+Para parar os containers, use `Ctrl+C` ou execute `docker compose down`. Os dados do banco permanecem no volume `kanban-data`; para removê-los também, execute `docker compose down --volumes`.
+
 ## Estrutura do projeto
 
 Um único projeto, com as camadas do modelo C4 representadas como **pastas**:

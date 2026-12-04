@@ -21,6 +21,7 @@ Como os testes do back-end estão organizados, por que foram feitos assim e o qu
 | Stryker.NET 5.2.0 | mutation testing dos serviços de quadro, coluna e cartão; ferramenta local fixada em `.config/dotnet-tools.json` |
 
 O projeto de testes fica em `tests/Kanban.Api.Tests`, ao lado do projeto da API, e os dois são ligados por uma solução na raiz.
+O teste de fumaça do container fica separado em `tests/container-smoke.sh`: exige Bash, Docker Compose e é executado localmente no WSL 2; também roda no workflow do GitHub Actions em Ubuntu.
 
 ## Estrutura
 
@@ -71,6 +72,14 @@ dotnet test --filter "Categoria=Seguranca"
 dotnet test --filter "Desenho=ValorLimite"
 dotnet test --filter "Ameaca=Cors"
 ```
+
+### Container Docker (WSL 2)
+
+```bash
+bash tests/container-smoke.sh
+```
+
+Esse teste de integração constrói a imagem sem cache, confere o entrypoint dentro da imagem (presença, permissão, shebang, sintaxe e ausência de CRLF), inicia o serviço e aguarda o documento OpenAPI por até 60 segundos. Usa uma porta e um projeto Compose próprios, removendo os recursos temporários ao final. Para escolher uma porta do host manualmente, defina `KANBAN_API_PORT` antes de executar o script.
 
 ### Cobertura (PowerShell, na raiz do repositório)
 

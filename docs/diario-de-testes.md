@@ -199,6 +199,11 @@ As contagens desta fase foram calculadas somando os casos de cada suíte; confir
 - `Movimentos/ConcorrenciaMovimentosTests` coordena dois movimentos para a mesma lacuna na mesma coluna; um é aplicado e o outro é recusado porque os vizinhos informados deixaram de ser adjacentes. O banco permanece sem posições duplicadas.
 - O teste anterior demonstrava o defeito (dois cartões persistidos em `1001`); ele foi substituído por uma regressão que verifica o comportamento corrigido.
 
+## Atualização posterior: inicialização do container
+
+- Adicionado `tests/container-smoke.sh`, executado no WSL 2 localmente e no GitHub Actions em Ubuntu. O teste faz build sem cache, verifica presença, permissão, shebang, sintaxe e ausência de CRLF no entrypoint dentro da imagem, inicia o serviço e valida o documento OpenAPI.
+- O Compose aceita `KANBAN_API_PORT` com padrão `5049`, permitindo que o teste use uma porta isolada sem alterar a porta de desenvolvimento padrão.
+
 ## Convenção de commits
 
 Daqui em diante, Conventional Commits. Exemplos usados nesta fase:
