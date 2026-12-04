@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Kanban.Api\Kanban.Api.csproj" />
+    <ProjectReference Include="..\..\database\Kanban.Database\Kanban.Database.csproj" />
   </ItemGroup>
 
 </Project>

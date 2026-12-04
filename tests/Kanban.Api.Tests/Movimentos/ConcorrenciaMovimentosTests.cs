@@ -7,6 +7,7 @@ using Kanban.Api.Tests.Support;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Kanban.Database;
 
 namespace Kanban.Api.Tests.Movimentos;
 
@@ -34,7 +35,7 @@ public sealed class ConcorrenciaMovimentosTests
             Quadro quadro;
             using (var db = new KanbanDbContext(opcoes))
             {
-                await db.Database.MigrateAsync();
+                Migrador.Aplicar(connectionString);
                 quadro = await Semente.QuadroComCartoesAsync(db, [1000, 1002, 2000, 3000]);
             }
 

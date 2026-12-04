@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Kanban.Database;
 
 namespace Kanban.Api.Tests.Support;
 
@@ -49,7 +50,7 @@ public class KanbanApiFactory : WebApplicationFactory<Program>
             throw new InvalidOperationException(
                 "Os testes não estão usando o banco em memória. Connection string: " + conexao);
 
-        db.Database.Migrate();
+        Migrador.Aplicar(_connectionString);
         return host;
     }
 
