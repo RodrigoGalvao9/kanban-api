@@ -6,7 +6,8 @@
     ],
     "mutate": [
       "Application/CartaoService.cs",
-      "Application/ColunaService.cs"
+      "Application/ColunaService.cs",
+      "Application/QuadroService.cs"
     ],
     "concurrency": 4,
     "thresholds": {

@@ -137,7 +137,7 @@ Contexto: primeira experiência com ASP.NET Core e com a arquitetura em camadas 
 
 ## Estado ao fim da implementação inicial (registro histórico)
 
-- As 14 operações da especificação estão implementadas e testadas manualmente.
+- As 13 operações da especificação estão implementadas e testadas manualmente.
 - Naquele momento, ainda não havia testes automatizados.
 - Próximos passos: discutir a estratégia de testes e depois iniciar o front-end Angular em repositório separado.
 

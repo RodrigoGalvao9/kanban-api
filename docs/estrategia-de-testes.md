@@ -18,7 +18,7 @@ Como os testes do back-end estão organizados, por que foram feitos assim e o qu
 | SQLite em memória | banco dos testes (com as migrations reais aplicadas) |
 | `coverlet.collector` | coleta de cobertura |
 | ReportGenerator | relatório de cobertura em HTML |
-| Stryker.NET 5.2.0 | mutation testing dos serviços de cartão e coluna; ferramenta local fixada em `.config/dotnet-tools.json` |
+| Stryker.NET 5.2.0 | mutation testing dos serviços de quadro, coluna e cartão; ferramenta local fixada em `.config/dotnet-tools.json` |
 
 O projeto de testes fica em `tests/Kanban.Api.Tests`, ao lado do projeto da API, e os dois são ligados por uma solução na raiz.
 
@@ -123,8 +123,8 @@ Antes de olhar o percentual, confira o total que o sustenta (linhas, ramos e mé
 | Transição de estados | fase 5 | sequências de movimentos com invariantes |
 | Segurança | feito | `Seguranca/` e `Infraestrutura/`; panorama completo em [seguranca.md](seguranca.md) |
 | Contrato (snapshot do OpenAPI) | fase 5 | pendente |
-| Concorrência | fase 5 | pendente |
-| Mutation testing | integrado ao CI | Stryker nos arquivos `CartaoService.cs` e `ColunaService.cs`; gate mínimo de 80% |
+| Concorrência | feito | `Movimentos/ConcorrenciaMovimentosTests`: movimentos simultâneos para a mesma lacuna não persistem posições duplicadas |
+| Mutation testing | integrado ao CI | Stryker nos arquivos `QuadroService.cs`, `ColunaService.cs` e `CartaoService.cs`; gate mínimo de 80% |
 
 ## Medições de cobertura registradas
 
@@ -164,14 +164,15 @@ No GitHub Actions, o workflow `Testes` roda primeiro a suíte normal e depois o 
 
 - O score oficial do Stryker considera os mutantes que a ferramenta inclui no cálculo; não compare resultados com escopos ou seleções de testes diferentes.
 - Mutantes `Ignored` podem ter sido removidos pelo filtro ou por otimização; o relatório/log explica o motivo. `NoCoverage` não foi exercitado e não deve ser contado como “morto”.
-- Este piloto restringe **arquivos**, não métodos: o Stryker 5.2.0 aceitou `Application/CartaoService.cs` e `Application/ColunaService.cs`, mas os padrões com faixas `{início..fim}` testados aqui ignoraram todos os mutantes. Assim, o score inclui código fora de `MoverAsync`.
-- Resultado registrado: 1.084 testes descobertos; 441 mutantes criados, 254 ignorados, 187 testados, 172 mortos, 15 sobreviventes, zero timeout/erro e score 91,98%. Tempo total aproximado: 2min52s. O relatório guardado localmente fica em `StrykerOutput/piloto-suite-completa/reports/mutation-report.html`.
-- Dos 15 sobreviventes, 11 estão fora de `MoverAsync`, em outros métodos desses serviços. Nos métodos de movimentação, o relatório aponta duas alterações de `OrderBy` para `OrderByDescending` (ordem usada para determinar vizinhos) e duas mutações em mensagens de validação. Verifique se os testes confirmam a ordem e o contrato de erro; a pontuação total não isola esses métodos.
+- O piloto histórico restringiu **arquivos**, não métodos: o Stryker 5.2.0 aceitou `Application/CartaoService.cs` e `Application/ColunaService.cs`, mas os padrões com faixas `{início..fim}` testados aqui ignoraram todos os mutantes. Assim, o score desse piloto inclui código fora de `MoverAsync` e não inclui `QuadroService`.
+- Resultado histórico do piloto de dois serviços: 1.084 testes descobertos; 441 mutantes criados, 254 ignorados, 187 testados, 172 mortos, 15 sobreviventes, zero timeout/erro e score 91,98%. Tempo total aproximado: 2min52s. O relatório guardado localmente fica em `StrykerOutput/piloto-suite-completa/reports/mutation-report.html`.
+- Primeira medição com o escopo atual de três serviços: 1.083 testes descobertos; 443 mutantes criados, 222 ignorados e 221 testados; 201 mortos, 20 sobreviventes, zero timeout/erro e score **90,95%**. Duração aproximada: 2min45s. Relatório local: `StrykerOutput/piloto-com-quadro/reports/mutation-report.html`.
+- No relatório histórico de dois serviços, dos 15 sobreviventes, 11 estão fora de `MoverAsync`, em outros métodos desses serviços. Nos métodos de movimentação, o relatório aponta duas alterações de `OrderBy` para `OrderByDescending` (ordem usada para determinar vizinhos) e duas mutações em mensagens de validação. Verifique se os testes confirmam a ordem e o contrato de erro; a pontuação total não isola esses métodos.
 - O resultado anterior de 51,34% usava os mesmos arquivos e apenas 40 testes selecionados; não é comparável ao piloto com a suíte completa.
-- **Gate do CI:** `thresholds.break = 80` é o mínimo aceitável; abaixo disso Stryker retorna código diferente de zero e o workflow falha. `thresholds.high = 90` marca a faixa de score bom e `thresholds.low = 80` a faixa aceitável com alerta. O piloto marcou 91,98%, deixando 11,98 pontos até a falha e 1,98 ponto acima da faixa boa. O limite impede quedas grandes como o resultado restrito de 51,34%.
+- **Gate do CI:** `thresholds.break = 80` é o mínimo aceitável; abaixo disso Stryker retorna código diferente de zero e o workflow falha. `thresholds.high = 90` marca a faixa de score bom e `thresholds.low = 80` a faixa aceitável com alerta. A primeira medição do escopo atual marcou 90,95%, 10,95 pontos acima da falha e 0,95 ponto acima da faixa boa. O piloto histórico de dois serviços marcou 91,98%, mas não representa o escopo atual.
 - Os limites são uma política inicial, não uma meta universal. Score de 90% ou mais está na faixa boa; entre 80% e 90% permanece aceitável, mas deve gerar investigação; abaixo de 80% falha o CI. Ao receber alerta/falha, baixe o artifact, inspecione sobreviventes, adicione asserts para comportamentos relevantes e rode o workflow de novo. Não reduza ou ignore o limite apenas para tornar o pipeline verde; se o escopo dos arquivos mudar legitimamente, registre a justificativa e estabeleça uma nova referência com execução completa.
 
-O mutation testing complementa cobertura de linha/ramo; não a substitui. O gate mede os dois arquivos configurados (não exclusivamente os métodos `MoverAsync`) e não substitui a etapa normal de testes do workflow.
+O mutation testing complementa cobertura de linha/ramo; não a substitui. O gate mede os arquivos `QuadroService.cs`, `ColunaService.cs` e `CartaoService.cs`, incluindo código fora de `MoverAsync`; o handler global de exceções permanece fora da medição. O gate também não substitui a etapa normal de testes do workflow.
 
 ## Tabela de decisão do Mover Cartão
 

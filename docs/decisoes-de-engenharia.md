@@ -74,8 +74,8 @@ Cada decisão com o contexto, a escolha e o motivo. Quando relevante, o que muda
 - **Contexto:** a especificação diz que a posição é única dentro do quadro/coluna.
 - **Escolha:** garantir a unicidade pela aplicação, mantendo o índice de `Posicao` sem `IsUnique`.
 - **Motivo:** durante a reindexação, atualizar posições uma a uma poderia gerar conflito momentâneo no SQLite.
-- **Risco:** duas requisições simultâneas poderiam gerar posições iguais. Para um projeto de uso individual é aceitável.
-- **Revisitar quando:** houver uso concorrente real.
+- **Risco:** o índice não impede duplicidades por si só. Movimentos simultâneos são serializados por transação no SQLite; o teste `ConcorrenciaMovimentosTests` verifica a mesma lacuna na mesma coluna.
+- **Revisitar quando:** outro provedor de banco for adotado, houver escritores fora desses serviços ou a criação concorrente de itens precisar de garantia equivalente.
 
 ### D13. Mover recebe os vizinhos, e o servidor calcula a posição
 
@@ -220,5 +220,4 @@ Panorama completo em [seguranca.md](seguranca.md).
 - Não existe `GET` de cartão ou coluna individual, então a descrição só é lida na resposta de criar/editar/mover. O "Abrir quadro" não traz descrição, como na especificação.
 - Nomes reais das cores.
 - Ordenação do SQLite sensível a maiúsculas e acentos.
-- Concorrência em movimentações simultâneas (ver D12).
 - Paginação na listagem de quadros, se o volume crescer.

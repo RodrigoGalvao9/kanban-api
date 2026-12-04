@@ -171,7 +171,7 @@ As contagens desta fase foram calculadas somando os casos de cada suíte; confir
 ## Fase 5: piloto de mutation testing com Stryker.NET
 
 - Ferramenta local fixada em `dotnet-stryker` 5.2.0 no manifesto `.config/dotnet-tools.json`; `dotnet tool restore` restaura a versão do projeto.
-- Configuração em `stryker-config.json`: executa a partir de `Kanban.Api`, usa `Kanban.Api.csproj`, seleciona `CartaoService.cs` e `ColunaService.cs`, sem filtro de testes. A descoberta do VSTest (`dotnet test tests/Kanban.Api.Tests/Kanban.Api.Tests.csproj -c Release --no-build --list-tests`) listou **1.084 casos**; a suíte foi descoberta e usada pelo Stryker, mas não houve uma execução convencional posterior de `dotnet test` nesta etapa.
+- Configuração do piloto original em `stryker-config.json`: executava a partir de `Kanban.Api`, usava `Kanban.Api.csproj`, selecionava `CartaoService.cs` e `ColunaService.cs`, sem filtro de testes. A descoberta do VSTest (`dotnet test tests/Kanban.Api.Tests/Kanban.Api.Tests.csproj -c Release --no-build --list-tests`) listou **1.084 casos**; a suíte foi descoberta e usada pelo Stryker, mas não houve uma execução convencional posterior de `dotnet test` nesta etapa.
 - Comando usado no PowerShell (raiz do repositório): `Push-Location Kanban.Api; dotnet stryker --config-file ../stryker-config.json --configuration Release --concurrency 4 --output ../StrykerOutput/piloto-suite-completa; $resultado = $LASTEXITCODE; Pop-Location; exit $resultado`.
 - Resultado do Stryker 5.2.0: 441 mutantes criados; 237 ignorados pelo filtro de mutação e 17 pelo filtro de blocos já cobertos; 187 testados, 172 mortos, 15 sobreviventes, zero timeout e zero erros. Score oficial **91,98%**. Duração total indicada: 2min51,9s.
 - Relatório HTML: `StrykerOutput/piloto-suite-completa/reports/mutation-report.html` (saída ignorada pelo Git). No relatório, os 15 sobreviventes incluem 11 em métodos fora de `MoverAsync`, embora estejam nos dois arquivos selecionados. Nos métodos de movimentação, foram identificadas mutações `OrderBy` → `OrderByDescending` em cada serviço e alterações de mensagem de validação; revisar o detalhe no HTML e avaliar testes que comprovem ordem/regras e contrato de erro.
@@ -186,6 +186,18 @@ As contagens desta fase foram calculadas somando os casos de cada suíte; confir
 - `.github/workflows/tests.yml` restaura o manifesto local de ferramentas, executa a suíte normal, depois roda Stryker 5.2.0 e publica o HTML como artifact `relatorio-stryker-<run_id>-<run_attempt>` mesmo em caso de falha.
 - `stryker-config.json` define `thresholds.high=90`, `thresholds.low=80` e `thresholds.break=80`. `high` marca score bom, `low` a faixa aceitável com alerta e `break` faz o Stryker retornar código não-zero abaixo do mínimo; então o GitHub Actions marca o job como falho.
 - Para diagnosticar uma falha, abrir o artifact na execução do workflow, revisar `Survived`/`NoCoverage`, corrigir lacunas relevantes nos testes e executar novamente. Não baixar o limite apenas para contornar falha; mudanças legítimas de escopo exigem documentar a nova linha de base.
+
+## Atualização posterior: escopo do Stryker
+
+- `stryker-config.json` agora inclui `Application/QuadroService.cs`, além de `CartaoService.cs` e `ColunaService.cs`. O workflow usa essa mesma configuração, sem uma lista de arquivos duplicada.
+- O score de 91,98% acima é do piloto histórico com os dois serviços de cartão e coluna; não representa o escopo ampliado.
+- Primeira execução completa com os três serviços: 1.083 testes descobertos; 443 mutantes criados, 222 ignorados, 221 testados, 201 mortos, 20 sobreviventes, zero timeout/erro e score **90,95%**. O gate mínimo de 80% passou. Duração aproximada: 2min45s; relatório em `StrykerOutput/piloto-com-quadro/reports/mutation-report.html` (saída ignorada pelo Git).
+
+## Atualização posterior: concorrência em movimentos
+
+- `CartaoService.MoverAsync` e `ColunaService.MoverAsync` agora executam leitura, validação, cálculo e gravação dentro de uma transação, evitando que movimentos simultâneos calculem a posição a partir do mesmo estado antigo no SQLite.
+- `Movimentos/ConcorrenciaMovimentosTests` coordena dois movimentos para a mesma lacuna na mesma coluna; um é aplicado e o outro é recusado porque os vizinhos informados deixaram de ser adjacentes. O banco permanece sem posições duplicadas.
+- O teste anterior demonstrava o defeito (dois cartões persistidos em `1001`); ele foi substituído por uma regressão que verifica o comportamento corrigido.
 
 ## Convenção de commits
 

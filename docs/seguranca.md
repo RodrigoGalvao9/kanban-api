@@ -50,7 +50,7 @@ Resumo das ameaças consideradas, de como cada uma é coberta por teste e das li
 - Sem autenticação, autorização, limitação de taxa (rate limiting) nem auditoria de acessos.
 - O limite de corpo do Kestrel, o cabeçalho `Server: Kestrel` e o HSTS não são exercitados pelos testes (o servidor de teste não é o Kestrel e não usa HTTPS).
 - A origem do CORS está escrita no código. Para outro ambiente, deve vir da configuração.
-- Concorrência em movimentações simultâneas não é testada (fase 5).
+- Movimentos concorrentes usam transação no SQLite; `ConcorrenciaMovimentosTests` verifica que duas movimentações na mesma lacuna não persistem posições duplicadas.
 
 ## Checklist antes de publicar a API
 
