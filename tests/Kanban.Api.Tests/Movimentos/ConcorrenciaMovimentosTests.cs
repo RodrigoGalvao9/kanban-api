@@ -1,5 +1,6 @@
 using Kanban.Api.Application;
 using Kanban.Api.Application.Dtos;
+using Kanban.Api.Application.Excecoes;
 using Kanban.Api.Domain;
 using Kanban.Api.Infrastructure;
 using Kanban.Api.Tests.Support;
@@ -13,8 +14,8 @@ namespace Kanban.Api.Tests.Movimentos;
 [Trait("Tecnica", "Concorrencia")]
 public sealed class ConcorrenciaMovimentosTests
 {
-    [Fact(DisplayName = "D12: movimentos simultâneos na mesma lacuna podem persistir posições duplicadas")]
-    public async Task MoverDoisCartoesSimultaneamente_PodePersistirPosicoesDuplicadas()
+    [Fact(DisplayName = "D12: movimentos simultâneos na mesma lacuna não persistem posições duplicadas")]
+    public async Task MoverDoisCartoesSimultaneamente_NaoPersistePosicoesDuplicadas()
     {
         var caminhoBanco = Path.Combine(Path.GetTempPath(), $"kanban-concorrencia-{Guid.NewGuid():N}.db");
         var connectionString = new SqliteConnectionStringBuilder
@@ -57,11 +58,13 @@ public sealed class ConcorrenciaMovimentosTests
                 .Where(cartao => cartao.ColunaId == coluna.Id)
                 .ToDictionaryAsync(cartao => cartao.Nome, cartao => cartao.Posicao);
 
-            Assert.All(resultados, resultado => Assert.Equal(1001, resultado.Posicao));
+            Assert.Single(resultados, resultado => resultado is null);
+            Assert.Single(resultados, resultado => resultado is RequisicaoInvalidaException);
             Assert.Equal(4, persistidos.Count);
             Assert.Equal(1000, persistidos["A"]);
             Assert.Equal(1002, persistidos["B"]);
-            Assert.Equal(2, persistidos.Count(cartao => cartao.Value == 1001));
+            Assert.Equal(4, persistidos.Values.Distinct().Count());
+            Assert.Single(persistidos, cartao => cartao.Value == 1001);
         }
         finally
         {
@@ -73,7 +76,7 @@ public sealed class ConcorrenciaMovimentosTests
         }
     }
 
-    private static async Task<CartaoCompletoDto> MoverAsync(
+    private static async Task<Exception?> MoverAsync(
         DbContextOptions<KanbanDbContext> opcoes,
         int cartaoId,
         int colunaId,
@@ -82,12 +85,20 @@ public sealed class ConcorrenciaMovimentosTests
     {
         using var db = new KanbanDbContext(opcoes);
         var service = new CartaoService(db);
-        return await service.MoverAsync(cartaoId, new MoverCartaoDto
+        try
         {
-            ColunaDestinoId = colunaId,
-            CartaoAnteriorId = anteriorId,
-            CartaoPosteriorId = posteriorId
-        });
+            await service.MoverAsync(cartaoId, new MoverCartaoDto
+            {
+                ColunaDestinoId = colunaId,
+                CartaoAnteriorId = anteriorId,
+                CartaoPosteriorId = posteriorId
+            });
+            return null;
+        }
+        catch (RequisicaoInvalidaException ex)
+        {
+            return ex;
+        }
     }
 
     private sealed class BarreiraDeSaveChanges(int quantidade)
@@ -105,7 +116,14 @@ public sealed class ConcorrenciaMovimentosTests
             if (Interlocked.Increment(ref _aguardando) == quantidade)
                 _todosAguardando.TrySetResult(true);
 
-            await _todosAguardando.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+            try
+            {
+                await _todosAguardando.Task.WaitAsync(TimeSpan.FromSeconds(1), cancellationToken);
+            }
+            catch (TimeoutException)
+            {
+            }
+
             return result;
         }
     }

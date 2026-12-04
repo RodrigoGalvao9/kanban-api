@@ -79,6 +79,8 @@ public class CartaoService
 
     public async Task<CartaoCompletoDto> MoverAsync(int cartaoId, MoverCartaoDto dto)
     {
+        await using var transacao = await _db.Database.BeginTransactionAsync();
+
         var cartao = await _db.Cartoes.FirstOrDefaultAsync(c => c.Id == cartaoId);
         if (cartao is null)
             throw new NaoEncontradoException("Cartão não encontrado.");
@@ -149,6 +151,7 @@ public class CartaoService
 
         cartao.ColunaId = destino.Id;
         await _db.SaveChangesAsync();
+        await transacao.CommitAsync();
 
         return new CartaoCompletoDto(cartao.Id, cartao.ColunaId, cartao.Nome, cartao.Cor, cartao.Posicao, cartao.Descricao);
     }

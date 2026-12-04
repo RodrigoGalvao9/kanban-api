@@ -77,6 +77,8 @@ public class ColunaService
 
     public async Task<ColunaDto> MoverAsync(int colunaId, MoverColunaDto dto)
     {
+        await using var transacao = await _db.Database.BeginTransactionAsync();
+
         var coluna = await _db.Colunas.FirstOrDefaultAsync(c => c.Id == colunaId);
         if (coluna is null)
             throw new NaoEncontradoException("Coluna não encontrada.");
@@ -122,6 +124,7 @@ public class ColunaService
         }
 
         await _db.SaveChangesAsync();
+        await transacao.CommitAsync();
 
         return new ColunaDto(coluna.Id, coluna.QuadroId, coluna.Nome, coluna.Cor, coluna.Posicao);
     }
