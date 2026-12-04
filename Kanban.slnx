@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/database/">
+    <Project Path="database/Kanban.Database/Kanban.Database.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Kanban.Api.Tests/Kanban.Api.Tests.csproj" />
   </Folder>

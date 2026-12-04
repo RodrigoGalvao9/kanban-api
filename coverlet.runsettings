@@ -6,7 +6,6 @@
 				<Configuration>
 					<Format>cobertura</Format>
 					<Include>[Kanban.Api]*</Include>
-					<ExcludeByFile>**/Migrations/**/*.cs</ExcludeByFile>
 					<ExcludeByAttribute>GeneratedCodeAttribute</ExcludeByAttribute>
 				</Configuration>
 			</DataCollector>

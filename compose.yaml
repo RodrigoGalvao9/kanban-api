@@ -1,8 +1,18 @@
 services:
+  db:
+    build: ./database
+    environment:
+      ConnectionStrings__Default: "Data Source=/app/data/kanban.db"
+    volumes:
+      - kanban-data:/app/data
+
   api:
     build:
       context: .
       dockerfile: Dockerfile
+    depends_on:
+      db:
+        condition: service_completed_successfully
     ports:
       - "127.0.0.1:${KANBAN_API_PORT:-5049}:8080"
     environment:

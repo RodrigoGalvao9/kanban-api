@@ -22,25 +22,16 @@ docker compose version >/dev/null
 echo "Construindo a imagem do container..."
 "${compose[@]}" build --no-cache api
 
-echo "Validando o entrypoint dentro da imagem..."
-"${compose[@]}" run --rm --no-deps --entrypoint /bin/sh api -ec '
-  test -x /app/docker-entrypoint.sh
-  test "$(head -n 1 /app/docker-entrypoint.sh)" = "#!/bin/sh"
-  sh -n /app/docker-entrypoint.sh
-  if od -An -t x1 /app/docker-entrypoint.sh | grep -q '0d'; then
-	echo "ERRO: docker-entrypoint.sh ainda contém CRLF" >&2
-	exit 1
-  fi
-'
-
 echo "Iniciando a API na porta $KANBAN_API_PORT..."
 "${compose[@]}" up -d --force-recreate api
+
 
 url="http://127.0.0.1:${KANBAN_API_PORT}/openapi/v1.json"
 deadline=$((SECONDS + 60))
 while (( SECONDS < deadline )); do
-  if response="$(curl --silent --show-error --fail "$url" 2>/dev/null)" && grep -q '"openapi"' <<<"$response"; then
-	echo "Container smoke test passou: entrypoint executável, API iniciou e OpenAPI respondeu."
+    if response="$(curl --silent --show-error --fail "$url" 2>/dev/null)" && grep -q '"openapi"' <<<"$response"; then
+	curl --silent --show-error --fail "http://127.0.0.1:${KANBAN_API_PORT}/api/v1/quadros" >/dev/null
+	echo "Container smoke test passou: migrations aplicadas e API respondeu."
 	exit 0
   fi
   sleep 1

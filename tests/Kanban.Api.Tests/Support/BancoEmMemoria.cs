@@ -1,6 +1,7 @@
 using Kanban.Api.Infrastructure;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Kanban.Database;
 
 namespace Kanban.Api.Tests.Support;
 
@@ -11,15 +12,15 @@ public sealed class BancoEmMemoria : IDisposable
 
     public BancoEmMemoria()
     {
-        _conexao = new SqliteConnection("Data Source=:memory:");
+        var conexao = $"Data Source=teste_{Guid.NewGuid():N};Mode=Memory;Cache=Shared";
+        _conexao = new SqliteConnection(conexao);
         _conexao.Open();
 
         _opcoes = new DbContextOptionsBuilder<KanbanDbContext>()
             .UseSqlite(_conexao)
             .Options;
 
-        using var db = CriarContexto();
-        db.Database.Migrate();
+        Migrador.Aplicar(conexao);
     }
 
     // Cada chamada devolve um DbContext novo, sobre o mesmo banco.

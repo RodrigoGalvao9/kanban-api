@@ -1,3 +1,2 @@
 # Keep the Linux container entrypoint's shebang and commands free of CRLF.
-docker-entrypoint.sh text eol=lf
 tests/container-smoke.sh text eol=lf
