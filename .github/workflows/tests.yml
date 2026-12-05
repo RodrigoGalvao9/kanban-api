@@ -12,6 +12,25 @@ jobs:
   test:
     runs-on: ubuntu-latest
 
+    # Um Postgres único para os testes e para o Stryker (que roda vários processos de teste).
+    # Cada teste cria o próprio banco dentro dele.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      KANBAN_TEST_POSTGRES: Host=localhost;Port=5432;Database=postgres;Username=postgres;Password=postgres
+
     steps:
       - name: Baixar o código
         uses: actions/checkout@v4
