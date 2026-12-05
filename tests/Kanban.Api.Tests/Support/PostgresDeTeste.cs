@@ -1,0 +1,71 @@
+using Npgsql;
+using Testcontainers.PostgreSql;
+
+namespace Kanban.Api.Tests.Support;
+
+// Um servidor Postgres para toda a execução dos testes; cada fábrica recebe um banco novo dentro dele.
+//
+// - Sem configuração: sobe um container descartável com Testcontainers (precisa de Docker).
+// - Com KANBAN_TEST_POSTGRES: usa esse servidor (connection string de um usuário que possa
+//   criar bancos). É o que o CI faz, e também o jeito de rodar o Stryker sem um container por processo.
+internal static class PostgresDeTeste
+{
+    public const string PrefixoDosBancos = "kanban_test_";
+
+    private static readonly object Trava = new();
+    private static readonly Lazy<string> Admin = new(Iniciar, LazyThreadSafetyMode.ExecutionAndPublication);
+
+    private static string Iniciar()
+    {
+        var externo = Environment.GetEnvironmentVariable("KANBAN_TEST_POSTGRES");
+        if (!string.IsNullOrWhiteSpace(externo))
+            return externo;
+
+        var container = new PostgreSqlBuilder().WithImage("postgres:17").Build();
+        container.StartAsync().GetAwaiter().GetResult();
+
+        // O Testcontainers também remove o container quando o processo termina (Ryuk);
+        // isto é só um reforço para o caso de o Ryuk estar desligado.
+        AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+        {
+            try { container.DisposeAsync().AsTask().GetAwaiter().GetResult(); }
+            catch { /* melhor esforço */ }
+        };
+
+        return container.GetConnectionString();
+    }
+
+    // Cria um banco vazio e devolve a connection string dele.
+    public static string CriarBancoNovo()
+    {
+        var nome = $"{PrefixoDosBancos}{Guid.NewGuid():N}";
+
+        // CREATE DATABASE copia o template1 e pode falhar se outro CREATE DATABASE estiver em
+        // andamento (55006). Serializamos dentro do processo e tentamos de novo entre processos.
+        lock (Trava)
+        {
+            for (var tentativa = 1; ; tentativa++)
+            {
+                try
+                {
+                    using var conexao = new NpgsqlConnection(Admin.Value);
+                    conexao.Open();
+                    using var comando = conexao.CreateCommand();
+                    comando.CommandText = $"CREATE DATABASE \"{nome}\"";
+                    comando.ExecuteNonQuery();
+                    break;
+                }
+                catch (PostgresException ex) when (tentativa < 10 && ex.SqlState == PostgresErrorCodes.ObjectInUse)
+                {
+                    Thread.Sleep(200 * tentativa);
+                }
+            }
+        }
+
+        return new NpgsqlConnectionStringBuilder(Admin.Value)
+        {
+            Database = nome,
+            MaxPoolSize = 10
+        }.ConnectionString;
+    }
+}

@@ -12,7 +12,7 @@ public sealed class MoverSequenciasAleatoriasTests : IDisposable
 {
     private const int QuantidadeSequencias = 100;
     private const int MovimentosPorSequencia = 10;
-    private readonly BancoEmMemoria _banco = new();
+    private readonly BancoDeTeste _banco = new();
 
     public void Dispose() => _banco.Dispose();
 

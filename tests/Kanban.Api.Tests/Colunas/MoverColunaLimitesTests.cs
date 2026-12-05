@@ -12,7 +12,7 @@ namespace Kanban.Api.Tests.Colunas;
 [Trait("Desenho", "ValorLimite")]
 public class MoverColunaLimitesTests : IDisposable
 {
-    private readonly BancoEmMemoria _banco = new();
+    private readonly BancoDeTeste _banco = new();
 
     public void Dispose() => _banco.Dispose();
 
