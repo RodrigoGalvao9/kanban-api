@@ -21,8 +21,20 @@ internal static class PostgresDeTeste
         if (!string.IsNullOrWhiteSpace(externo))
             return externo;
 
-        var container = new PostgreSqlBuilder().WithImage("postgres:17").Build();
-        container.StartAsync().GetAwaiter().GetResult();
+        PostgreSqlContainer container;
+        try
+        {
+            container = new PostgreSqlBuilder().WithImage("postgres:17").Build();
+            container.StartAsync().GetAwaiter().GetResult();
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException(
+                "Não foi possível iniciar o Postgres dos testes com Testcontainers (o Docker está acessível a este processo?). " +
+                "Rode os testes onde o Docker estiver, ou aponte um servidor existente com a variável de ambiente " +
+                "KANBAN_TEST_POSTGRES (ex.: Host=localhost;Port=5433;Database=postgres;Username=postgres;Password=postgres).",
+                ex);
+        }
 
         // O Testcontainers também remove o container quando o processo termina (Ryuk);
         // isto é só um reforço para o caso de o Ryuk estar desligado.

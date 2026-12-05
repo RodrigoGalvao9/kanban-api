@@ -1,7 +1,9 @@
 using Kanban.Api.Application.Excecoes;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Npgsql;
 using HttpJsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
 
 namespace Kanban.Api.Infrastructure;
@@ -24,6 +26,9 @@ public class ExcecaoGlobalHandler : IExceptionHandler
             NaoEncontradoException => (StatusCodes.Status404NotFound, "Recurso não encontrado"),
             ConflitoException => (StatusCodes.Status409Conflict, "Conflito"),
             RequisicaoInvalidaException => (StatusCodes.Status400BadRequest, "Requisição inválida"),
+            // Duas requisições simultâneas passaram pela checagem prévia e o índice único do banco barrou a segunda
+            DbUpdateException erroDeBanco when EhViolacaoDeUnicidade(erroDeBanco)
+                => (StatusCodes.Status409Conflict, "Conflito"),
             // Erros de requisição detectados pelo servidor (ex.: corpo grande demais = 413)
             BadHttpRequestException erroDoServidor => (erroDoServidor.StatusCode, "Requisição inválida"),
             _ => (0, string.Empty)
@@ -36,7 +41,7 @@ public class ExcecaoGlobalHandler : IExceptionHandler
         var detalhe = exception switch
         {
             BadHttpRequestException => "A requisição não pôde ser processada.",
-            ConflitoException => DetalheConflito,
+            ConflitoException or DbUpdateException => DetalheConflito,
             _ => exception.Message
         };
 
@@ -50,4 +55,7 @@ public class ExcecaoGlobalHandler : IExceptionHandler
 
         return true;
     }
+
+    private static bool EhViolacaoDeUnicidade(DbUpdateException erro) =>
+        erro.InnerException is PostgresException pg && pg.SqlState == PostgresErrorCodes.UniqueViolation;
 }

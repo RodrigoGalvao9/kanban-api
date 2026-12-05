@@ -13,8 +13,7 @@ namespace Kanban.Api.Tests.Movimentos;
 [Trait("Tecnica", "Concorrencia")]
 public sealed class ConcorrenciaMovimentosTests
 {
-    [Fact(DisplayName = "D12: movimentos simultâneos na mesma lacuna não persistem posições duplicadas",
-        Skip = "Depende do bloqueio de quadro (Patch 2b): no Postgres a serialização não é automática como no SQLite")]
+    [Fact(DisplayName = "D12: movimentos simultâneos na mesma lacuna não persistem posições duplicadas")]
     public async Task MoverDoisCartoesSimultaneamente_NaoPersistePosicoesDuplicadas()
     {
         using var banco = new BancoDeTeste();
@@ -51,6 +50,50 @@ public sealed class ConcorrenciaMovimentosTests
         Assert.Equal(1002, persistidos["B"]);
         Assert.Equal(4, persistidos.Values.Distinct().Count());
         Assert.Single(persistidos, cartao => cartao.Value == 1001);
+    }
+
+    [Fact(DisplayName = "Criações simultâneas de colunas no mesmo quadro não persistem posições duplicadas")]
+    public async Task CriarColunasSimultaneamente_NaoPersistePosicoesDuplicadas()
+    {
+        using var banco = new BancoDeTeste();
+
+        Quadro quadro;
+        using (var db = banco.CriarContexto())
+            quadro = await Semente.QuadroComColunasAsync(db);
+
+        var criacoes = Enumerable.Range(1, 8).Select(async numero =>
+        {
+            using var db = banco.CriarContexto();
+            return await new ColunaService(db).CriarAsync(
+                quadro.Id, new CriarColunaDto { Nome = $"Coluna {numero}", Cor = Cor.Cor1 });
+        });
+
+        var criadas = await Task.WhenAll(criacoes);
+
+        Assert.Equal(8, criadas.Select(coluna => coluna.Posicao).Distinct().Count());
+    }
+
+    [Fact(DisplayName = "Criações simultâneas de cartões na mesma coluna não persistem posições duplicadas")]
+    public async Task CriarCartoesSimultaneamente_NaoPersistePosicoesDuplicadas()
+    {
+        using var banco = new BancoDeTeste();
+
+        Quadro quadro;
+        using (var db = banco.CriarContexto())
+            quadro = await Semente.QuadroComCartoesAsync(db, Array.Empty<long>());
+
+        var colunaId = quadro.Colunas.Single().Id;
+
+        var criacoes = Enumerable.Range(1, 8).Select(async numero =>
+        {
+            using var db = banco.CriarContexto();
+            return await new CartaoService(db).CriarAsync(
+                colunaId, new CriarCartaoDto { Nome = $"Cartão {numero}", Cor = Cor.Cor1 });
+        });
+
+        var criados = await Task.WhenAll(criacoes);
+
+        Assert.Equal(8, criados.Select(cartao => cartao.Posicao).Distinct().Count());
     }
 
     private static async Task<Exception?> MoverAsync(
