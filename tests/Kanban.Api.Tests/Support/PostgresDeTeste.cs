@@ -52,6 +52,11 @@ internal static class PostgresDeTeste
     {
         var nome = $"{PrefixoDosBancos}{Guid.NewGuid():N}";
 
+        // Sem pool de conexões: cada banco de teste teria o seu próprio pool, e as conexões ociosas
+        // (que o Npgsql mantém por minutos) esgotariam o limite de 100 clientes do Postgres.
+        // Sem pool, a conexão fecha assim que o teste termina de usá-la.
+        var conexaoAdmin = new NpgsqlConnectionStringBuilder(Admin.Value) { Pooling = false }.ConnectionString;
+
         // CREATE DATABASE copia o template1 e pode falhar se outro CREATE DATABASE estiver em
         // andamento (55006). Serializamos dentro do processo e tentamos de novo entre processos.
         lock (Trava)
@@ -60,7 +65,7 @@ internal static class PostgresDeTeste
             {
                 try
                 {
-                    using var conexao = new NpgsqlConnection(Admin.Value);
+                    using var conexao = new NpgsqlConnection(conexaoAdmin);
                     conexao.Open();
                     using var comando = conexao.CreateCommand();
                     comando.CommandText = $"CREATE DATABASE \"{nome}\"";
@@ -77,7 +82,7 @@ internal static class PostgresDeTeste
         return new NpgsqlConnectionStringBuilder(Admin.Value)
         {
             Database = nome,
-            MaxPoolSize = 10
+            Pooling = false
         }.ConnectionString;
     }
 }
