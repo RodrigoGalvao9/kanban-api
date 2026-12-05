@@ -6,7 +6,7 @@ Resumo das ameaças consideradas, de como cada uma é coberta por teste e das li
 
 - **A API não tem autenticação nem autorização.** Qualquer cliente que alcance a API pode ler e alterar tudo. A premissa é uso local, em desenvolvimento. Antes de expô-la a qualquer rede, isso precisa mudar (ver o checklist no fim).
 - A API guarda texto livre (nome e descrição) e quem o exibe é o front. A defesa contra XSS depende do front.
-- O banco é SQLite, acessado só pelo EF Core.
+- O banco é PostgreSQL, acessado só pelo EF Core. Em produção, a senha vem do ambiente (`.env`, fora do Git); a senha `dev` do `appsettings.Development.json` é só de um container local descartável.
 
 ## Ameaças, testes e defesas
 
@@ -44,13 +44,14 @@ Resumo das ameaças consideradas, de como cada uma é coberta por teste e das li
 - Nunca usar `[innerHTML]` com nome, descrição ou o `detail` dos erros.
 - Nunca usar `bypassSecurityTrust*` com esses campos.
 - Exibir sempre por interpolação (`{{ }}`), que escapa sozinha.
+| Caractere nulo (U+0000) em nome ou descrição | Recusado na entrada com 400 (`[SemCaractereNulo]`); o Postgres não o aceita | `CaractereNuloTests` |
 
 ## Limitações e lacunas conhecidas
 
 - Sem autenticação, autorização, limitação de taxa (rate limiting) nem auditoria de acessos.
 - O limite de corpo do Kestrel, o cabeçalho `Server: Kestrel` e o HSTS não são exercitados pelos testes (o servidor de teste não é o Kestrel e não usa HTTPS).
 - A origem do CORS está escrita no código. Para outro ambiente, deve vir da configuração.
-- Movimentos concorrentes usam transação no SQLite; `ConcorrenciaMovimentosTests` verifica que duas movimentações na mesma lacuna não persistem posições duplicadas.
+- Criar e mover coluna ou cartão travam a linha do quadro (D37); `ConcorrenciaMovimentosTests` verifica que movimentações na mesma lacuna e criações simultâneas não persistem posições duplicadas. Excluir durante um movimento do mesmo item não é coberto.
 
 ## Checklist antes de publicar a API
 

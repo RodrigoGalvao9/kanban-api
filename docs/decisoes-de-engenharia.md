@@ -34,9 +34,12 @@ Cada decisão com o contexto, a escolha e o motivo. Quando relevante, o que muda
 - **Escolha:** manter o gerador nativo (`AddOpenApi`/`MapOpenApi`) e adicionar só a UI.
 - **Alternativa considerada:** Scalar. Fica como opção.
 
-### D6. SQLite
+### D6. PostgreSQL
 
-- **Escolha:** definida no requisito inicial. Atenção às particularidades: não impõe tamanho de texto e a ordenação diferencia maiúsculas e acentos.
+- **Escolha:** PostgreSQL, acessado pelo EF Core com Npgsql; o esquema é aplicado pelo migrador do `kanban-database` (FluentMigrator).
+- **Histórico:** o requisito inicial era SQLite. A troca veio com a decisão de publicar a aplicação com vários usuários, o que pede um banco com escritores concorrentes de verdade, backup por `pg_dump` e um servidor separado da API.
+- **Diferenças que importaram na troca:** o Postgres impõe o tamanho dos textos (`varchar`), recusa o caractere nulo em texto (D38) e roda em `READ COMMITTED`, o que tornou necessário o bloqueio de quadro (D37). A ordenação por nome passou a depender da collation do banco.
+- **Sem dados migrados:** os dados que existiam eram de teste e foram descartados; a M001 foi reescrita em dialeto Postgres, em vez de ganhar uma migration de conversão.
 
 ## Modelo de dados
 
@@ -73,9 +76,9 @@ Cada decisão com o contexto, a escolha e o motivo. Quando relevante, o que muda
 
 - **Contexto:** a especificação diz que a posição é única dentro do quadro/coluna.
 - **Escolha:** garantir a unicidade pela aplicação, mantendo o índice de `Posicao` sem `IsUnique`.
-- **Motivo:** durante a reindexação, atualizar posições uma a uma poderia gerar conflito momentâneo no SQLite.
-- **Risco:** o índice não impede duplicidades por si só. Movimentos simultâneos são serializados por transação no SQLite; o teste `ConcorrenciaMovimentosTests` verifica a mesma lacuna na mesma coluna.
-- **Revisitar quando:** outro provedor de banco for adotado, houver escritores fora desses serviços ou a criação concorrente de itens precisar de garantia equivalente.
+- **Motivo:** durante a reindexação, atualizar posições uma a uma poderia gerar conflito momentâneo, porque um índice único é verificado linha a linha (no Postgres, só uma constraint `DEFERRABLE` adiaria a checagem).
+- **Risco:** o índice não impede duplicidades por si só. A serialização vem do bloqueio de quadro (D37); `ConcorrenciaMovimentosTests` verifica a mesma lacuna na mesma coluna e a criação simultânea de colunas e de cartões.
+- **Revisitar quando:** houver escritores fora desses serviços (outro processo gravando posições) ou a unicidade precisar ser garantida pelo próprio banco.
 
 ### D13. Mover recebe os vizinhos, e o servidor calcula a posição
 
@@ -132,11 +135,13 @@ Cada decisão com o contexto, a escolha e o motivo. Quando relevante, o que muda
 - **Contexto:** houve tentativa de migrar para o Microsoft.Testing.Platform, mas o projeto usava xUnit 2.9.3, e a propriedade necessária só existe no xUnit v3.
 - **Escolha:** manter xUnit v2 com VSTest. Migrar para o v3 e o MTP fica como tarefa isolada futura.
 
-### D23. Banco dos testes: SQLite real em memória
+### D23. Banco dos testes: PostgreSQL real
 
-- **Escolha:** SQLite em memória com as migrations reais, e não o provider `InMemory` do EF.
-- **Motivo:** o `InMemory` não aplica índices únicos nem cascade, justamente as regras mais testadas.
-- **Trava de segurança:** a fábrica aborta se não estiver usando a connection string de teste.
+- **Escolha:** um Postgres real com as migrations reais, e não o provider `InMemory` do EF nem um SQLite no lugar do banco de produção.
+- **Motivo:** o `InMemory` não aplica índices únicos nem cascade, e os testes de concorrência só significam algo no mesmo motor de produção.
+- **Como:** um servidor para toda a execução (Testcontainers, ou o indicado em `KANBAN_TEST_POSTGRES`), com um banco novo por fábrica ou por `BancoDeTeste`. O CI usa um Postgres como serviço do job.
+- **Sem pool de conexões:** cada banco de teste teria o seu pool, e as conexões ociosas esgotavam o limite de 100 clientes do Postgres (erro `53300`).
+- **Trava de segurança:** a fábrica aborta se o banco em uso não tiver o prefixo `kanban_test_`.
 
 ### D24. Testes de caracterização para o que a especificação não define
 
@@ -205,6 +210,22 @@ Panorama completo em [seguranca.md](seguranca.md).
 - **Contexto:** as exceções de conflito continham mensagens específicas de cada recurso, que o handler global poderia expor em `detail`.
 - **Escolha:** responder todo 409 com `Já existe um recurso com os dados informados.`, sem repassar mensagem específica nem conteúdo enviado pelo cliente.
 - **Garantia:** teste do handler verifica a padronização; o teste HTTP de conteúdo hostil confirma que a resposta JSON não ecoa o payload.
+- **Conflito vindo do banco:** quando duas requisições simultâneas passam pela checagem prévia e o índice único barra a segunda (erro `23505`), o handler também responde 409 com o mesmo detalhe genérico.
+
+### D37. Posições calculadas sob bloqueio do quadro
+
+- **Contexto:** no Postgres, cada transação roda em `READ COMMITTED`. Duas requisições simultâneas liam o mesmo estado, calculavam a mesma lacuna e gravavam posições duplicadas. Isso valia para mover e também para criar (ler a última posição e somar 1000).
+- **Escolha:** criar e mover coluna ou cartão abrem uma transação e travam a linha do quadro (`SELECT ... FOR UPDATE`) antes de ler e calcular. A segunda requisição espera e lê o estado já atualizado.
+- **Motivo:** uma única linha por quadro é simples, não gera deadlock e também impede que o quadro seja apagado no meio da operação.
+- **Custo:** operações de posição no mesmo quadro são serializadas; irrelevante para o uso esperado.
+- **Limite conhecido:** excluir coluna ou cartão não usa o bloqueio. Uma exclusão simultânea a um movimento do mesmo item pode terminar em erro 500 em vez de 404 (sem teste).
+- **Garantia:** `ConcorrenciaMovimentosTests`.
+
+### D38. Caractere nulo recusado na entrada
+
+- **Contexto:** o PostgreSQL não aceita U+0000 em texto, e o SQLite aceitava. O teste de texto hostil já exigia que esse caractere não causasse erro 500.
+- **Escolha:** o atributo `[SemCaractereNulo]` em `Nome` e `Descricao` responde 400, sem alterar o texto em silêncio.
+- **Garantia:** `CaractereNuloTests`. O atributo não aparece no documento OpenAPI.
 
 ## Pontos em aberto
 
@@ -219,5 +240,6 @@ Panorama completo em [seguranca.md](seguranca.md).
 - A última medição conhecida de cobertura é histórica (fim da fase 4); gerar novo relatório para identificar o estado atual dos ramos cobertos.
 - Não existe `GET` de cartão ou coluna individual, então a descrição só é lida na resposta de criar/editar/mover. O "Abrir quadro" não traz descrição, como na especificação.
 - Nomes reais das cores.
-- Ordenação do SQLite sensível a maiúsculas e acentos.
+- Ordenação por nome depende da collation do banco (na imagem padrão do Postgres, `en_US.utf8`); com o SQLite era binária. Decidir se a collation deve ser fixada.
+- Excluir coluna ou cartão durante um movimento do mesmo item (ver D37).
 - Paginação na listagem de quadros, se o volume crescer.

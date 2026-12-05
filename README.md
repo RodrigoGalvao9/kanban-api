@@ -8,12 +8,13 @@ Este repositório contém apenas o **back-end**. O front-end (Angular) fica no r
 ## Tecnologias
 
 - .NET 10 / ASP.NET Core Web API (com Controllers)
-- Entity Framework Core 10 com SQLite
+- Entity Framework Core 10 com PostgreSQL (Npgsql)
 - Swagger UI (via `Swashbuckle.AspNetCore.SwaggerUI`) sobre o documento OpenAPI nativo
 
 ## Pré-requisitos
 
 - [.NET SDK 10](https://dotnet.microsoft.com/download)
+- Docker, para o PostgreSQL local, para o Compose e para os testes
 
 ```bash
 dotnet tool install --global dotnet-ef --version "10.*"
@@ -21,15 +22,26 @@ dotnet tool install --global dotnet-ef --version "10.*"
 
 ## Como rodar
 
+Você precisa de um PostgreSQL. O jeito mais simples é um container (no WSL 2 com Docker):
+
+```bash
+docker run -d --name pg-kanban -e POSTGRES_USER=kanban -e POSTGRES_PASSWORD=dev \
+  -e POSTGRES_DB=kanban -p 5432:5432 postgres:17
+```
+
+Depois, no PowerShell:
+
+```powershell
 git clone --recurse-submodules https://github.com/RodrigoGalvao9/kanban-api.git
 cd kanban-api
 
-# cria ou atualiza o banco
-$env:ConnectionStrings__Default = "Data Source=$PWD\Kanban.Api\kanban.db"
+# cria ou atualiza o esquema do banco
+$env:ConnectionStrings__Default = "Host=localhost;Port=5432;Database=kanban;Username=kanban;Password=dev"
 dotnet run --project database\Kanban.Database
 
-# sobe a API
+# sobe a API (em Development ela usa a connection string do appsettings.Development.json)
 dotnet run --project Kanban.Api
+```
 
 A API responde em `http://localhost:5049`.
 
@@ -46,10 +58,17 @@ No WSL 2 com Docker disponível, execute na raiz do repositório (para este work
 
 ```bash
 cd /mnt/c/Users/Rodrigo/Desktop/Codigo/kanban-api
+cp .env.example .env     # e defina POSTGRES_PASSWORD (ex.: openssl rand -hex 24)
 docker compose up --build
 ```
 
-O Compose inicia somente a API; o SQLite fica em um volume nomeado e as migrations são aplicadas automaticamente antes da API iniciar. A API fica disponível em `http://localhost:5049` e o Swagger em `http://localhost:5049/swagger`.
+O Compose inicia três serviços:
+
+- `postgres`: o banco, com os dados no volume `kanban-pgdata` e sem porta publicada no host.
+- `migrator`: roda as migrations do `kanban-database` e termina.
+- `api`: só sobe depois que o `migrator` conclui com sucesso.
+
+A API roda em `Production`, então o Swagger e o OpenAPI **não** são expostos. Ela fica em `http://localhost:5049`, acessível só a partir da própria máquina.
 
 Para validar a imagem e a inicialização real do container, rode o teste de fumaça no WSL 2 com Docker disponível:
 
@@ -58,9 +77,9 @@ cd /mnt/c/Users/Rodrigo/Desktop/Codigo/kanban-api
 bash tests/container-smoke.sh
 ```
 
-O teste constrói a imagem sem cache, verifica no container que o entrypoint existe, é executável, tem shebang válido e não contém CRLF; em seguida inicia a API e valida o documento OpenAPI. Ele usa uma porta e um projeto Compose isolados e remove os containers e volumes temporários ao terminar. O build também normaliza as terminações de linha do script, mesmo que o arquivo de origem venha com CRLF.
+O teste constrói as imagens do `migrator` e da API sem cache, sobe o Postgres, o `migrator` e a API com uma senha descartável e espera até 90 segundos que a listagem de quadros responda (o que prova que as migrations rodaram e que a API conversa com o banco). Ele usa uma porta e um projeto Compose isolados e remove os containers e volumes temporários ao terminar.
 
-Para parar os containers, use `Ctrl+C` ou execute `docker compose down`. Os dados do banco permanecem no volume `kanban-data`; para removê-los também, execute `docker compose down --volumes`.
+Para parar os containers, use `Ctrl+C` ou execute `docker compose down`. Os dados do banco permanecem no volume `kanban-pgdata`; para removê-los também, execute `docker compose down --volumes`.
 
 ## Estrutura do projeto
 
@@ -76,7 +95,7 @@ Kanban.Api/
 ├── Infrastructure/    KanbanDbContext (EF Core) e tratamento global de exceções
 ├── Migrations/        Esquema está em outro projeto, mas as migrations são copiadas para cá(kanban-database)
 ├── Program.cs         Configuração e registro de serviços
-└── appsettings.json   Connection string do SQLite
+└── appsettings*.json  Configuração (a connection string de produção vem do ambiente; a de desenvolvimento está no appsettings.Development.json)
 ```
 
 Fluxo de uma requisição: **Controller → Service (Application) → DbContext (Infrastructure)**.
@@ -161,7 +180,7 @@ Liberado apenas para `http://localhost:4200` (o front em desenvolvimento). Se a 
 
 ## Banco de dados
 
-O esquema é mantido no repositório kanban-database. Para mudá-lo, crie uma nova migration lá, faça push, rode git submodule update --remote database aqui e ajuste o mapeamento na API.
+O banco é PostgreSQL e o esquema é mantido no repositório kanban-database (migrations com FluentMigrator). Para mudá-lo, crie uma nova migration lá, faça push, rode git submodule update --remote database aqui e ajuste o mapeamento na API.
 
 ## Documentação adicional
 
