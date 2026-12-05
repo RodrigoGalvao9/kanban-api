@@ -17,7 +17,7 @@ public class ErroInesperadoTests : ApiTestBase
     // Apaga uma tabela do banco de teste: qualquer consulta a ela passa a falhar
     // com um erro que a API não previu (nem é NaoEncontrado, nem Conflito).
     private Task QuebrarOBancoAsync() =>
-        AlterarBancoAsync(db => db.Database.ExecuteSqlRawAsync("DROP TABLE Quadros;"));
+        AlterarBancoAsync(db => db.Database.ExecuteSqlRawAsync("""DROP TABLE "Quadros" CASCADE;"""));
 
     [Fact(DisplayName = "Erro inesperado: devolve 500, sem se disfarçar de 404 ou 409")]
     public async Task ErroInesperado_Retorna500()
@@ -37,8 +37,9 @@ public class ErroInesperadoTests : ApiTestBase
         var resposta = await Client.GetAsync("/api/v1/quadros");
         var corpo = await resposta.Content.ReadAsStringAsync();
 
-        Assert.DoesNotContain("SqliteException", corpo, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("no such table", corpo, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("NpgsqlException", corpo, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("PostgresException", corpo, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("does not exist", corpo, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Quadros", corpo, StringComparison.Ordinal);
         Assert.DoesNotContain("StackTrace", corpo, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Kanban.Api.", corpo, StringComparison.Ordinal);

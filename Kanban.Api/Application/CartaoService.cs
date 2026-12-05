@@ -17,6 +17,17 @@ public class CartaoService
 
     public async Task<CartaoCompletoDto> CriarAsync(int colunaId, CriarCartaoDto dto)
     {
+        await using var transacao = await _db.Database.BeginTransactionAsync();
+
+        var quadroId = await _db.Colunas.AsNoTracking()
+            .Where(c => c.Id == colunaId)
+            .Select(c => (int?)c.QuadroId)
+            .FirstOrDefaultAsync();
+        if (quadroId is null)
+            throw new NaoEncontradoException("Coluna não encontrada.");
+
+        await BloqueioDeQuadro.TravarAsync(_db, quadroId.Value);
+
         var colunaExiste = await _db.Colunas.AnyAsync(c => c.Id == colunaId);
         if (!colunaExiste)
             throw new NaoEncontradoException("Coluna não encontrada.");
@@ -42,6 +53,7 @@ public class CartaoService
 
         _db.Cartoes.Add(cartao);
         await _db.SaveChangesAsync();
+        await transacao.CommitAsync();
 
         return new CartaoCompletoDto(cartao.Id, cartao.ColunaId, cartao.Nome, cartao.Cor, cartao.Posicao, cartao.Descricao);
     }
@@ -80,6 +92,18 @@ public class CartaoService
     public async Task<CartaoCompletoDto> MoverAsync(int cartaoId, MoverCartaoDto dto)
     {
         await using var transacao = await _db.Database.BeginTransactionAsync();
+
+        // Descobre o quadro, trava e só então lê o cartão: depois do bloqueio, a leitura
+        // já enxerga o que a transação anterior gravou. Todas as colunas de um quadro
+        // compartilham o mesmo bloqueio, então mover entre colunas também é seguro.
+        var quadroDoCartaoId = await _db.Cartoes.AsNoTracking()
+            .Where(c => c.Id == cartaoId)
+            .Select(c => (int?)c.Coluna.QuadroId)
+            .FirstOrDefaultAsync();
+        if (quadroDoCartaoId is null)
+            throw new NaoEncontradoException("Cartão não encontrado.");
+
+        await BloqueioDeQuadro.TravarAsync(_db, quadroDoCartaoId.Value);
 
         var cartao = await _db.Cartoes.FirstOrDefaultAsync(c => c.Id == cartaoId);
         if (cartao is null)

@@ -12,7 +12,7 @@ namespace Kanban.Api.Tests.Cartoes;
 [Trait("Desenho", "ValorLimite")]
 public class MoverCartaoLimitesTests : IDisposable
 {
-    private readonly BancoEmMemoria _banco = new();
+    private readonly BancoDeTeste _banco = new();
 
     public void Dispose() => _banco.Dispose();
 

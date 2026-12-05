@@ -17,6 +17,9 @@ public class ColunaService
 
     public async Task<ColunaDto> CriarAsync(int quadroId, CriarColunaDto dto)
     {
+        await using var transacao = await _db.Database.BeginTransactionAsync();
+        await BloqueioDeQuadro.TravarAsync(_db, quadroId);
+
         var quadroExiste = await _db.Quadros.AnyAsync(q => q.Id == quadroId);
         if (!quadroExiste)
             throw new NaoEncontradoException("Quadro não encontrado.");
@@ -41,6 +44,7 @@ public class ColunaService
 
         _db.Colunas.Add(coluna);
         await _db.SaveChangesAsync();
+        await transacao.CommitAsync();
 
         return new ColunaDto(coluna.Id, coluna.QuadroId, coluna.Nome, coluna.Cor, coluna.Posicao);
     }
@@ -78,6 +82,17 @@ public class ColunaService
     public async Task<ColunaDto> MoverAsync(int colunaId, MoverColunaDto dto)
     {
         await using var transacao = await _db.Database.BeginTransactionAsync();
+
+        // Descobre o quadro, trava e só então lê a coluna: depois do bloqueio, a leitura
+        // já enxerga o que a transação anterior gravou.
+        var quadroId = await _db.Colunas.AsNoTracking()
+            .Where(c => c.Id == colunaId)
+            .Select(c => (int?)c.QuadroId)
+            .FirstOrDefaultAsync();
+        if (quadroId is null)
+            throw new NaoEncontradoException("Coluna não encontrada.");
+
+        await BloqueioDeQuadro.TravarAsync(_db, quadroId.Value);
 
         var coluna = await _db.Colunas.FirstOrDefaultAsync(c => c.Id == colunaId);
         if (coluna is null)

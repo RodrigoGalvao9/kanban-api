@@ -29,7 +29,7 @@ public class ErroInesperadoCabecalhosTests : RespostasBase
     public ErroInesperadoCabecalhosTests() : base("Production", compartilharFabrica: false) { }
 
     private Task QuebrarOBancoAsync() =>
-        AlterarBancoAsync(db => db.Database.ExecuteSqlRawAsync("DROP TABLE Quadros;"));
+        AlterarBancoAsync(db => db.Database.ExecuteSqlRawAsync("""DROP TABLE "Quadros" CASCADE;"""));
 
     [Fact(DisplayName = "Erro 500 de origem permitida mantém o cabeçalho CORS (senão o navegador esconde o erro)")]
     public async Task Erro500_MantemCors()

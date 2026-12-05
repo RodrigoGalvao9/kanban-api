@@ -1,7 +1,10 @@
 using System.Text.Json;
 using Kanban.Api.Application.Excecoes;
+using Kanban.Api.Domain;
 using Kanban.Api.Infrastructure;
+using Kanban.Api.Tests.Support;
 using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using HttpJsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
 using Xunit;
@@ -62,6 +65,43 @@ public class ExcecaoGlobalHandlerTests
         var detalhe = JsonDocument.Parse(corpo).RootElement.GetProperty("detail").GetString();
         Assert.Equal("Já existe um recurso com os dados informados.", detalhe);
         Assert.DoesNotContain("cartão", corpo);
+    }
+
+    [Fact(DisplayName = "Violação de índice único do banco devolve 409 com detalhe genérico")]
+    public async Task ViolacaoDeUnicidadeDoBanco_Retorna409()
+    {
+        // Erro real do Postgres: dois quadros com o mesmo nome, ignorando a checagem prévia do service
+        using var banco = new BancoDeTeste();
+        using (var db = banco.CriarContexto())
+        {
+            db.Quadros.Add(new Quadro { Nome = "Repetido", Cor = Cor.Cor1 });
+            await db.SaveChangesAsync();
+        }
+
+        DbUpdateException erro;
+        using (var db = banco.CriarContexto())
+        {
+            db.Quadros.Add(new Quadro { Nome = "Repetido", Cor = Cor.Cor1 });
+            erro = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+        }
+
+        var (tratada, status, corpo) = await ExecutarAsync(erro);
+
+        Assert.True(tratada);
+        Assert.Equal(StatusCodes.Status409Conflict, status);
+        var detalhe = JsonDocument.Parse(corpo).RootElement.GetProperty("detail").GetString();
+        Assert.Equal("Já existe um recurso com os dados informados.", detalhe);
+        Assert.DoesNotContain("Repetido", corpo);
+        Assert.DoesNotContain("IX_Quadros_Nome", corpo);
+    }
+
+    [Fact(DisplayName = "Outro erro de gravação do banco não é tratado pelo handler (segue para o 500 padrão)")]
+    public async Task ErroDeGravacaoQueNaoEUnicidade_NaoETratado()
+    {
+        var (tratada, _, corpo) = await ExecutarAsync(new DbUpdateException("falha qualquer"));
+
+        Assert.False(tratada);
+        Assert.Empty(corpo);
     }
 
     [Fact(DisplayName = "Exceção desconhecida não é tratada pelo handler (segue para o 500 padrão)")]

@@ -7,6 +7,7 @@ public class CriarQuadroDto
 {
     [Required(AllowEmptyStrings = false)]
     [StringLength(250)]
+    [SemCaractereNulo]
     public string Nome { get; set; } = string.Empty;
 
     [EnumDataType(typeof(Cor))]

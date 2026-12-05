@@ -15,7 +15,7 @@ Como os testes do back-end estão organizados, por que foram feitos assim e o qu
 |---|---|
 | xUnit 2.9.x | framework de testes |
 | `Microsoft.AspNetCore.Mvc.Testing` | `WebApplicationFactory`, que sobe a API inteira em memória |
-| SQLite em memória | banco dos testes (com as migrations reais aplicadas) |
+| PostgreSQL real (Testcontainers, ou `KANBAN_TEST_POSTGRES`) | banco dos testes (com as migrations reais aplicadas) |
 | `coverlet.collector` | coleta de cobertura |
 | ReportGenerator | relatório de cobertura em HTML |
 | Stryker.NET 5.2.0 | mutation testing dos serviços de quadro, coluna e cartão; ferramenta local fixada em `.config/dotnet-tools.json` |
@@ -28,9 +28,10 @@ O teste de fumaça do container fica separado em `tests/container-smoke.sh`: exi
 ```
 tests/Kanban.Api.Tests/
 ├── Support/
-│   ├── KanbanApiFactory.cs     sobe a API com banco em memória isolado e trava de segurança
+│   ├── PostgresDeTeste.cs      um Postgres para toda a execução; cria um banco novo por pedido
+│   ├── KanbanApiFactory.cs     sobe a API com banco isolado e trava de segurança
 │   ├── ApiTestBase.cs          base dos testes HTTP (cliente + acesso ao banco)
-│   ├── BancoEmMemoria.cs       banco para testes de Service, sem HTTP
+│   ├── BancoDeTeste.cs         banco para testes de Service, sem HTTP
 │   ├── Semente.cs              monta quadros, colunas e cartões em posições exatas
 │   ├── ClienteExtensions.cs    atalhos para preparar dados e chamar PATCH
 │   └── Respostas.cs            tipos de resposta declarados pelos próprios testes
@@ -79,7 +80,25 @@ dotnet test --filter "Ameaca=Cors"
 bash tests/container-smoke.sh
 ```
 
-Esse teste de integração constrói a imagem sem cache, confere o entrypoint dentro da imagem (presença, permissão, shebang, sintaxe e ausência de CRLF), inicia o serviço e aguarda o documento OpenAPI por até 60 segundos. Usa uma porta e um projeto Compose próprios, removendo os recursos temporários ao final. Para escolher uma porta do host manualmente, defina `KANBAN_API_PORT` antes de executar o script.
+Esse teste de integração constrói as imagens do `migrator` e da API sem cache, sobe Postgres, `migrator` e API com uma senha descartável e aguarda por até 90 segundos que a listagem de quadros responda (o OpenAPI não existe em Production). Usa uma porta e um projeto Compose próprios, removendo os recursos temporários ao final. Para escolher uma porta do host manualmente, defina `KANBAN_API_PORT` antes de executar o script.
+
+### Banco dos testes (Docker)
+
+Os testes precisam de um Postgres. Há duas formas:
+
+- **Testcontainers (padrão):** sobe um container `postgres:17` sozinho. Exige que o processo do `dotnet test` alcance o Docker; no Windows com o Docker no WSL, isso não vale para o PowerShell, então rode o `dotnet test` dentro do WSL.
+- **Servidor existente:** defina `KANBAN_TEST_POSTGRES` com a connection string de um usuário que possa criar bancos. É o que o CI faz, e serve para rodar do PowerShell com o Postgres no WSL:
+
+```bash
+docker run -d --name pg-kanban-test -e POSTGRES_PASSWORD=postgres -p 5433:5432 postgres:17
+```
+
+```powershell
+$env:KANBAN_TEST_POSTGRES = "Host=localhost;Port=5433;Database=postgres;Username=postgres;Password=postgres"
+dotnet test Kanban.slnx
+```
+
+Cada fábrica ou `BancoDeTeste` cria um banco `kanban_test_<guid>` dentro desse servidor; eles ficam lá até o servidor ser descartado (`docker rm -f pg-kanban-test`).
 
 ### Cobertura (PowerShell, na raiz do repositório)
 
@@ -105,9 +124,9 @@ Antes de olhar o percentual, confira o total que o sustenta (linhas, ramos e mé
 
 ## Princípios adotados
 
-1. **Isolamento total:** cada teste cria a própria fábrica e o próprio banco, então a ordem de execução não importa.
-2. **Banco de verdade em memória:** SQLite real, e não o provider `InMemory` do EF, que não aplica índices únicos nem cascade.
-3. **Trava de segurança na fábrica:** se a troca da connection string falhar, o teste aborta em vez de rodar migrations no `kanban.db` de desenvolvimento.
+1. **Isolamento total:** cada fábrica (ou `BancoDeTeste`) recebe um banco novo dentro do Postgres compartilhado, então a ordem de execução não importa.
+2. **Banco de verdade:** Postgres real, o mesmo motor de produção, e não o provider `InMemory` do EF, que não aplica índices únicos nem cascade nem permite testar concorrência.
+3. **Trava de segurança na fábrica:** se a troca da connection string falhar, o teste aborta em vez de rodar migrations no banco de desenvolvimento (só aceita bancos com o prefixo `kanban_test_`).
 4. **A caixa-preta não depende de números internos:** verifica a **ordem** das colunas e cartões, não o valor da `Posicao`. A caixa-branca é quem confere posições exatas.
 5. **Contextos separados por etapa:** nos testes de Service, preparar, executar e conferir usam `DbContext` diferentes, para a conferência ler do banco e não da memória do contexto.
 6. **Erros também são contrato:** os testes de 4xx conferem o corpo (`ProblemDetails`), porque o front vai ler esses campos.
