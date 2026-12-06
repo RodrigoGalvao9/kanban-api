@@ -60,6 +60,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
+builder.Services.AddScoped<IUsuarioAtual, UsuarioAtualDeTransicao>();
 builder.Services.AddScoped<QuadroService>();
 builder.Services.AddScoped<ColunaService>();
 builder.Services.AddScoped<CartaoService>();

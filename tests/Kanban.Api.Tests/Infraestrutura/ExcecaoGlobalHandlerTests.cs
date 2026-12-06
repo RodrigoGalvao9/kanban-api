@@ -72,16 +72,19 @@ public class ExcecaoGlobalHandlerTests
     {
         // Erro real do Postgres: dois quadros com o mesmo nome, ignorando a checagem prévia do service
         using var banco = new BancoDeTeste();
+        int usuarioId;
         using (var db = banco.CriarContexto())
         {
-            db.Quadros.Add(new Quadro { Nome = "Repetido", Cor = Cor.Cor1 });
+            var usuario = Semente.NovoUsuario();
+            db.Quadros.Add(new Quadro { Nome = "Repetido", Cor = Cor.Cor1, Usuario = usuario });
             await db.SaveChangesAsync();
+            usuarioId = usuario.Id;
         }
 
         DbUpdateException erro;
         using (var db = banco.CriarContexto())
         {
-            db.Quadros.Add(new Quadro { Nome = "Repetido", Cor = Cor.Cor1 });
+            db.Quadros.Add(new Quadro { Nome = "Repetido", Cor = Cor.Cor1, UsuarioId = usuarioId });
             erro = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
         }
 

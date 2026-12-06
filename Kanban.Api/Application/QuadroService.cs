@@ -9,10 +9,12 @@ namespace Kanban.Api.Application;
 public class QuadroService
 {
     private readonly KanbanDbContext _db;
+    private readonly IUsuarioAtual _usuarioAtual;
 
-    public QuadroService(KanbanDbContext db)
+    public QuadroService(KanbanDbContext db, IUsuarioAtual usuarioAtual)
     {
         _db = db;
+        _usuarioAtual = usuarioAtual;
     }
 
     public async Task<QuadroResumoDto> CriarAsync(CriarQuadroDto dto)
@@ -26,7 +28,8 @@ public class QuadroService
         var quadro = new Quadro
         {
             Nome = nome,
-            Cor = dto.Cor
+            Cor = dto.Cor,
+            UsuarioId = await _usuarioAtual.ObterIdAsync()
         };
 
         _db.Quadros.Add(quadro);

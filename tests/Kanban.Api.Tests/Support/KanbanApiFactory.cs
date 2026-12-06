@@ -54,6 +54,6 @@ public class KanbanApiFactory : WebApplicationFactory<Program>
     {
         using var scope = Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<KanbanDbContext>();
-        db.Database.ExecuteSqlRaw("""TRUNCATE TABLE "Cartoes", "Colunas", "Quadros" """);
+        db.Database.ExecuteSqlRaw("""TRUNCATE TABLE "Cartoes", "Colunas", "Quadros", "Usuarios" """);
     }
 }
