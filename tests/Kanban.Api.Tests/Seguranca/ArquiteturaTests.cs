@@ -16,7 +16,7 @@ public class ArquiteturaTests
 
     private static readonly Assembly Api = typeof(Program).Assembly;
 
-    private static readonly string[] CamposDeControle = { "Id", "Posicao", "QuadroId", "ColunaId" };
+    private static readonly string[] CamposDeControle = { "Id", "Posicao", "QuadroId", "ColunaId", "UsuarioId" };
 
     // O tipo e todos os tipos dentro dele: Task<List<Quadro>> envolve Task, List e Quadro
     private static IEnumerable<Type> TiposEnvolvidos(Type tipo)
@@ -74,7 +74,7 @@ public class ArquiteturaTests
         Assert.Empty(violacoes);
     }
 
-    [Fact(DisplayName = "Nenhum DTO de entrada declara campos de controle (Id, Posicao, QuadroId, ColunaId)")]
+    [Fact(DisplayName = "Nenhum DTO de entrada declara campos de controle (Id, Posicao, QuadroId, ColunaId, UsuarioId)")]
     public void DtosDeEntrada_NaoTemCamposDeControle()
     {
         var entrada = Api.GetTypes()

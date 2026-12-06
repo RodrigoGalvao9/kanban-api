@@ -5,10 +5,16 @@ namespace Kanban.Api.Tests.Support;
 
 public static class Semente
 {
+    public static Usuario NovoUsuario() => new()
+    {
+        Email = $"{Guid.NewGuid():N}@teste.local",
+        SenhaHash = "hash-de-teste"
+    };
+
     // Cria um quadro com colunas C1, C2, C3... nas posições informadas, nessa ordem.
     public static async Task<Quadro> QuadroComColunasAsync(KanbanDbContext db, params long[] posicoes)
     {
-        var quadro = new Quadro { Nome = $"Quadro {Guid.NewGuid():N}", Cor = Cor.Cor1 };
+        var quadro = new Quadro { Nome = $"Quadro {Guid.NewGuid():N}", Cor = Cor.Cor1, Usuario = NovoUsuario() };
 
         for (var i = 0; i < posicoes.Length; i++)
             quadro.Colunas.Add(new Coluna { Nome = $"C{i + 1}", Cor = Cor.Cor1, Posicao = posicoes[i] });
@@ -27,7 +33,7 @@ public static class Semente
     public static async Task<Quadro> QuadroComCartoesAsync(
         KanbanDbContext db, params long[][] posicoesPorColuna)
     {
-        var quadro = new Quadro { Nome = $"Quadro {Guid.NewGuid():N}", Cor = Cor.Cor1 };
+        var quadro = new Quadro { Nome = $"Quadro {Guid.NewGuid():N}", Cor = Cor.Cor1, Usuario = NovoUsuario() };
         var letra = 0;
 
         for (var i = 0; i < posicoesPorColuna.Length; i++)

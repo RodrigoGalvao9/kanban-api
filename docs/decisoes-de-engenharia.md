@@ -227,6 +227,15 @@ Panorama completo em [seguranca.md](seguranca.md).
 - **Escolha:** o atributo `[SemCaractereNulo]` em `Nome` e `Descricao` responde 400, sem alterar o texto em silêncio.
 - **Garantia:** `CaractereNuloTests`. O atributo não aparece no documento OpenAPI.
 
+### D39. Dono do quadro e nome único por usuário
+
+- **Escolha:** só o quadro tem dono (`Quadros.UsuarioId`, `NOT NULL`, FK com `ON DELETE CASCADE`). Colunas e cartões herdam o acesso pelo quadro, então não ganham coluna de dono.
+- **Nome único por usuário:** o índice `(UsuarioId, Nome)` substitui o índice único global do nome do quadro.
+- **Usuários:** e-mail único, guardado normalizado (minúsculas, sem espaços nas pontas) pela aplicação. O hash da senha será calculado pela aplicação, junto com a autenticação (Patch 4).
+- **Quadros anteriores aos usuários:** a M002 os entrega a `legado@kanban.local`, cuja `SenhaHash` não confere com senha alguma; só existe se havia quadros.
+- **Estado de transição:** até a autorização por dono (Patch 5), `UsuarioAtualDeTransicao` dá todo quadro novo a `transicao@kanban.local`, as consultas ainda não filtram por dono e a checagem de nome duplicado segue global. Nada disso restringe acesso ainda.
+- **Garantia:** `ModeloDeUsuariosTests`; o campo `UsuarioId` é proibido em DTOs de entrada (`ArquiteturaTests`) e ignorado no corpo (`OverpostingTests`).
+
 ## Pontos em aberto
 
 - Testes automatizados: fases 1 a 4 concluídas; falta a fase 5 (extras). Ver `estrategia-de-testes.md`.

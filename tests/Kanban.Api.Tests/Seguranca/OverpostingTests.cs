@@ -30,6 +30,15 @@ public class OverpostingTests : ApiTestBase
         Assert.Equal(HttpStatusCode.NotFound, buscaPeloIdInjetado.StatusCode);
     }
 
+    [Fact(DisplayName = "Criar quadro: usuarioId enviado no corpo é ignorado (o dono nunca vem do cliente)")]
+    public async Task CriarQuadro_UsuarioIdNoCorpo_EhIgnorado()
+    {
+        var resposta = await Client.PostAsJsonAsync(
+            "/api/v1/quadros", new { usuarioId = IdInexistente, nome = "Trabalho", cor = 1 });
+
+        Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
+    }
+
     [Fact(DisplayName = "Criar quadro: colunas aninhadas no corpo são ignoradas")]
     public async Task CriarQuadro_ColunasAninhadas_SaoIgnoradas()
     {
