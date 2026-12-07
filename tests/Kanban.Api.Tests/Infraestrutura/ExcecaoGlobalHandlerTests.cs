@@ -107,6 +107,37 @@ public class ExcecaoGlobalHandlerTests
         Assert.Empty(corpo);
     }
 
+    [Fact(DisplayName = "Credenciais inválidas devolvem 401 com mensagem genérica")]
+    public async Task CredenciaisInvalidas_Retorna401()
+    {
+        var (tratada, status, corpo) = await ExecutarAsync(new CredenciaisInvalidasException());
+
+        Assert.True(tratada);
+        Assert.Equal(StatusCodes.Status401Unauthorized, status);
+        var detalhe = JsonDocument.Parse(corpo).RootElement.GetProperty("detail").GetString();
+        Assert.Equal("E-mail ou senha inválidos.", detalhe);
+    }
+
+    [Fact(DisplayName = "Sessão inválida devolve 401")]
+    public async Task SessaoInvalida_Retorna401()
+    {
+        var (tratada, status, corpo) = await ExecutarAsync(new SessaoInvalidaException());
+
+        Assert.True(tratada);
+        Assert.Equal(StatusCodes.Status401Unauthorized, status);
+        var detalhe = JsonDocument.Parse(corpo).RootElement.GetProperty("detail").GetString();
+        Assert.Equal("Sessão inválida.", detalhe);
+    }
+
+    [Fact(DisplayName = "Cadastro desabilitado devolve 403")]
+    public async Task CadastroDesabilitado_Retorna403()
+    {
+        var (tratada, status, _) = await ExecutarAsync(new CadastroDesabilitadoException());
+
+        Assert.True(tratada);
+        Assert.Equal(StatusCodes.Status403Forbidden, status);
+    }
+
     [Fact(DisplayName = "Exceção desconhecida não é tratada pelo handler (segue para o 500 padrão)")]
     public async Task ExcecaoDesconhecida_NaoETratada()
     {

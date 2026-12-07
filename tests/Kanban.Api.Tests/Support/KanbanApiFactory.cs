@@ -29,7 +29,11 @@ public class KanbanApiFactory : WebApplicationFactory<Program>
         builder.ConfigureAppConfiguration((_, config) =>
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:Default"] = _connectionString
+                ["ConnectionStrings:Default"] = _connectionString,
+                ["Jwt:Key"] = JwtDeTeste.Chave,
+                ["Jwt:Issuer"] = JwtDeTeste.Issuer,
+                ["Jwt:Audience"] = JwtDeTeste.Audience,
+                ["Jwt:MinutosDeValidade"] = JwtDeTeste.MinutosDeValidade.ToString()
             }));
     }
 

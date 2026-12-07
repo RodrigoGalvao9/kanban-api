@@ -12,6 +12,7 @@ export KANBAN_API_PORT
 
 # Senha descartável: o banco do smoke test some junto com o volume ao final.
 export POSTGRES_PASSWORD="${POSTGRES_PASSWORD:-smoke$(date +%s)$$}"
+export JWT_KEY="${JWT_KEY:-chave-de-smoke-test-nao-use-em-producao-$(date +%s)$$}"
 
 compose=(docker compose --project-name "$project" --file "$repo_root/compose.yaml")
 cleanup() {

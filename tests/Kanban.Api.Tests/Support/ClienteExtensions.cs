@@ -40,6 +40,22 @@ public static class ClienteExtensions
         return (await resposta.Content.ReadFromJsonAsync<QuadroCompletoResposta>())!;
     }
 
+    public static async Task<UsuarioResposta> RegistrarUsuarioAsync(
+        this HttpClient client, string email, string senha)
+    {
+        var resposta = await client.PostAsJsonAsync("/api/v1/auth/registrar", new { email, senha });
+        resposta.EnsureSuccessStatusCode();
+        return (await resposta.Content.ReadFromJsonAsync<UsuarioResposta>())!;
+    }
+
+    public static async Task<TokenResposta> EntrarAsync(
+        this HttpClient client, string email, string senha)
+    {
+        var resposta = await client.PostAsJsonAsync("/api/v1/auth/entrar", new { email, senha });
+        resposta.EnsureSuccessStatusCode();
+        return (await resposta.Content.ReadFromJsonAsync<TokenResposta>())!;
+    }
+
     public static Task<HttpResponseMessage> PatchJsonAsync<T>(this HttpClient client, string url, T corpo)
     {
         var requisicao = new HttpRequestMessage(HttpMethod.Patch, url)
