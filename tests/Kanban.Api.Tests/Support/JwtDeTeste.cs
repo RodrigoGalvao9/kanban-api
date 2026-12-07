@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -63,16 +64,31 @@ public static class JwtDeTeste
     public static string SemAssinatura(int usuarioId)
     {
         var cabecalho = Base64UrlEncoder.Encode("{\"alg\":\"none\",\"typ\":\"JWT\"}");
-        var corpo = Base64UrlEncoder.Encode(JsonSerializer.Serialize(new
+        return $"{cabecalho}.{CorpoCodificado(usuarioId)}.";
+    }
+
+    // Token HS512 assinado com a MESMA chave da API. Montado à mão porque o IdentityModel se recusa a gerar
+    // HS512 com uma chave de menos de 512 bits, e o teste precisa justamente da chave certa: assim, a única coisa
+    // errada no token é o algoritmo, e só a restrição de algoritmos da API pode barrá-lo.
+    public static string ComHs512(int usuarioId)
+    {
+        var cabecalho = Base64UrlEncoder.Encode("{\"alg\":\"HS512\",\"typ\":\"JWT\"}");
+        var dados = $"{cabecalho}.{CorpoCodificado(usuarioId)}";
+
+        using var hmac = new HMACSHA512(Encoding.UTF8.GetBytes(Chave));
+        var assinatura = Base64UrlEncoder.Encode(hmac.ComputeHash(Encoding.ASCII.GetBytes(dados)));
+
+        return $"{dados}.{assinatura}";
+    }
+
+    private static string CorpoCodificado(int usuarioId) =>
+        Base64UrlEncoder.Encode(JsonSerializer.Serialize(new
         {
             sub = usuarioId.ToString(CultureInfo.InvariantCulture),
             iss = Issuer,
             aud = Audience,
             exp = DateTimeOffset.UtcNow.AddMinutes(MinutosDeValidade).ToUnixTimeSeconds()
         }));
-
-        return $"{cabecalho}.{corpo}.";
-    }
 
     // Troca o "sub" no corpo e mantém a assinatura antiga: o ataque clássico para se passar por outro usuário.
     public static string ComSubTrocado(string token, int outroUsuarioId)

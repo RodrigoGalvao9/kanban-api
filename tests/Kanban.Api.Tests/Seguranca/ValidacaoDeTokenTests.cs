@@ -4,7 +4,6 @@ using System.Security.Claims;
 using Kanban.Api.Domain;
 using Kanban.Api.Tests.Support;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
 using Xunit;
 
 namespace Kanban.Api.Tests.Seguranca;
@@ -84,7 +83,7 @@ public class ValidacaoDeTokenTests : ApiTestBase
             ("assinatura adulterada", $"Bearer {JwtDeTeste.ComAssinaturaAdulterada(tokenDaAna)}", HttpStatusCode.Unauthorized),
             ("corpo trocado para outro usuário, com a assinatura antiga", $"Bearer {JwtDeTeste.ComSubTrocado(tokenDaAna, bia.Id)}", HttpStatusCode.Unauthorized),
             ("sem assinatura (alg none)", $"Bearer {JwtDeTeste.SemAssinatura(ana.Id)}", HttpStatusCode.Unauthorized),
-            ("algoritmo HS512 em vez de HS256", $"Bearer {JwtDeTeste.Gerar(ana.Id, algoritmo: SecurityAlgorithms.HmacSha512)}", HttpStatusCode.Unauthorized),
+            ("algoritmo HS512 em vez de HS256", $"Bearer {JwtDeTeste.ComHs512(ana.Id)}", HttpStatusCode.Unauthorized),
             ("expirado", $"Bearer {tokenExpirado}", HttpStatusCode.Unauthorized),
             ("ainda não válido", $"Bearer {tokenAindaNaoValido}", HttpStatusCode.Unauthorized),
             ("emissor errado", $"Bearer {JwtDeTeste.Gerar(ana.Id, ajustar: d => d.Issuer = "outro-emissor")}", HttpStatusCode.Unauthorized),
