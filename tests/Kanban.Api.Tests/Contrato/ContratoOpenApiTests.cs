@@ -35,6 +35,13 @@ public class ContratoOpenApiTests : ApiTestBase
         "DELETE /api/v1/cartoes/{cartaoId}"
     };
 
+    // Acrescentadas depois da especificação original, para o uso com vários usuários
+    private static readonly string[] OperacoesDeAutenticacao =
+    {
+        "POST /api/v1/auth/registrar",
+        "POST /api/v1/auth/entrar"
+    };
+
     private static readonly JsonSerializerOptions Formatacao = new()
     {
         WriteIndented = true,
@@ -98,7 +105,7 @@ public class ContratoOpenApiTests : ApiTestBase
             $"Se a mudança é intencional, rode com {VariavelDeAtualizacao}=1 e revise o diff no Git.");
     }
 
-    [Fact(DisplayName = "O contrato expõe exatamente as 13 operações da especificação")]
+    [Fact(DisplayName = "O contrato expõe exatamente as 13 operações da especificação e as de autenticação")]
     public async Task Contrato_ExpoeExatamenteAsOperacoesDaEspecificacao()
     {
         var caminhos = JsonNode.Parse(await BaixarContratoAsync())!["paths"]!.AsObject();
@@ -110,7 +117,8 @@ public class ContratoOpenApiTests : ApiTestBase
             .OrderBy(x => x, StringComparer.Ordinal)
             .ToArray();
 
-        var esperadas = OperacoesDaEspecificacao.OrderBy(x => x, StringComparer.Ordinal).ToArray();
+        var esperadas = OperacoesDaEspecificacao.Concat(OperacoesDeAutenticacao)
+            .OrderBy(x => x, StringComparer.Ordinal).ToArray();
 
         Assert.Equal(esperadas, encontradas);
     }

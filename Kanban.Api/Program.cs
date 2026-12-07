@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using Kanban.Api.Application;
 using Microsoft.AspNetCore.Mvc;
 using System.Text.Encodings.Web;
+using Kanban.Api.Domain;
+using Microsoft.AspNetCore.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -59,6 +61,20 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 });
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+
+// Configuração do JWT: a chave vem do ambiente e a API se recusa a iniciar sem ela (ou com uma chave curta).
+// As opções são lidas de forma preguiçosa porque os testes sobrescrevem a configuração depois deste ponto.
+builder.Services.AddOptions<JwtOptions>()
+    .Bind(builder.Configuration.GetSection(JwtOptions.Secao))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddOptions<RegistroOptions>()
+    .Bind(builder.Configuration.GetSection(RegistroOptions.Secao));
+
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
+builder.Services.AddScoped<TokenService>();
+builder.Services.AddScoped<AuthService>();
 
 builder.Services.AddScoped<IUsuarioAtual, UsuarioAtualDeTransicao>();
 builder.Services.AddScoped<QuadroService>();

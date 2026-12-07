@@ -236,6 +236,19 @@ Panorama completo em [seguranca.md](seguranca.md).
 - **Estado de transição:** até a autorização por dono (Patch 5), `UsuarioAtualDeTransicao` dá todo quadro novo a `transicao@kanban.local`, as consultas ainda não filtram por dono e a checagem de nome duplicado segue global. Nada disso restringe acesso ainda.
 - **Garantia:** `ModeloDeUsuariosTests`; o campo `UsuarioId` é proibido em DTOs de entrada (`ArquiteturaTests`) e ignorado no corpo (`OverpostingTests`).
 
+### D40. Autenticação com e-mail, senha e JWT
+
+- **Escolha:** cadastro (`POST /auth/registrar`) e login (`POST /auth/entrar`) próprios, com a tabela `Usuarios` e o `PasswordHasher` do ASP.NET Core Identity usado isoladamente (PBKDF2 com sal por senha). O login devolve um JWT assinado com HS256.
+- **Por que não o Identity completo:** o esquema pertence ao `kanban-database` (FluentMigrator); o Identity traria cerca de sete tabelas para escrever à mão na migration, sem uso para este projeto.
+- **A chave vem do ambiente** (`Jwt__Key`, mínimo de 32 caracteres) e a API **não inicia** sem ela (`ValidateOnStart`). Em desenvolvimento há uma chave óbvia no `appsettings.Development.json`, que não é carregado em Production.
+- **Issuer e audience são textos fixos**, nunca derivados do endereço do servidor, para o token continuar valendo se a URL mudar (por exemplo, com um túnel).
+- **Token curto:** 60 minutos (`Jwt__MinutosDeValidade`), sem refresh token por ora. O token leva só `sub`, `email`, `jti` e as datas.
+- **Sem vazamento de quais e-mails existem no login:** e-mail inexistente e senha errada dão a mesma resposta 401, e o tempo é equalizado conferindo a senha contra um hash de equilíbrio. Hash inválido no banco (como o do usuário legado) vale como senha errada, nunca como 500.
+- **Cadastro aberto, com chave para fechá-lo** (`Registro__Habilitado=false`; quem já tem conta continua entrando). Registrar um e-mail que já existe responde 409; isso revela que o e-mail existe. É o preço de não ter verificação por e-mail.
+- **Senha:** entre 10 e 128 caracteres; o teto evita que uma senha gigante vire trabalho caro de hash. Sem regras de composição.
+- **Estado atual:** o token é emitido, mas **ainda não é exigido** em nenhuma rota; isso vem nos próximos patches, assim como a limitação de taxa (login e cadastro ainda não têm).
+- **Garantia:** `AutenticacaoTests`, `AuthServiceTests` e `ConfiguracaoJwtTests`.
+
 ## Pontos em aberto
 
 - Testes automatizados: fases 1 a 4 concluídas; falta a fase 5 (extras). Ver `estrategia-de-testes.md`.

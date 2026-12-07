@@ -26,6 +26,8 @@ public class ExcecaoGlobalHandler : IExceptionHandler
             NaoEncontradoException => (StatusCodes.Status404NotFound, "Recurso não encontrado"),
             ConflitoException => (StatusCodes.Status409Conflict, "Conflito"),
             RequisicaoInvalidaException => (StatusCodes.Status400BadRequest, "Requisição inválida"),
+            CredenciaisInvalidasException => (StatusCodes.Status401Unauthorized, "Não autenticado"),
+            CadastroDesabilitadoException => (StatusCodes.Status403Forbidden, "Acesso negado"),
             // Duas requisições simultâneas passaram pela checagem prévia e o índice único do banco barrou a segunda
             DbUpdateException erroDeBanco when EhViolacaoDeUnicidade(erroDeBanco)
                 => (StatusCodes.Status409Conflict, "Conflito"),
@@ -44,6 +46,9 @@ public class ExcecaoGlobalHandler : IExceptionHandler
             ConflitoException or DbUpdateException => DetalheConflito,
             _ => exception.Message
         };
+
+        if (status == StatusCodes.Status401Unauthorized)
+            httpContext.Response.Headers.WWWAuthenticate = "Bearer";
 
         httpContext.Response.StatusCode = status;
         await httpContext.Response.WriteAsJsonAsync(new ProblemDetails

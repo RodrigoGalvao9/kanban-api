@@ -36,6 +36,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__Default: "Host=postgres;Port=5432;Database=kanban;Username=kanban;Password=${POSTGRES_PASSWORD}"
+      Jwt__Key: ${JWT_KEY:?defina JWT_KEY no arquivo .env (veja .env.example)}
     restart: unless-stopped
 
 volumes:
