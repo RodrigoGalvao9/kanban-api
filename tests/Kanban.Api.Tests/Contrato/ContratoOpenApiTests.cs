@@ -39,7 +39,8 @@ public class ContratoOpenApiTests : ApiTestBase
     private static readonly string[] OperacoesDeAutenticacao =
     {
         "POST /api/v1/auth/registrar",
-        "POST /api/v1/auth/entrar"
+        "POST /api/v1/auth/entrar",
+        "GET /api/v1/auth/eu"
     };
 
     private static readonly JsonSerializerOptions Formatacao = new()

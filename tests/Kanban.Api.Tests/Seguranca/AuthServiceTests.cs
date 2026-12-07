@@ -83,6 +83,28 @@ public class AuthServiceTests
         Assert.Equal(Inicio.UtcDateTime, jwt.ValidFrom);
     }
 
+    [Fact(DisplayName = "Obter usuário devolve só o id e o e-mail")]
+    public async Task ObterUsuario_DevolveIdEEmail()
+    {
+        using var banco = new BancoDeTeste();
+        using var db = banco.CriarContexto();
+        var service = CriarService(db);
+        var criado = await service.RegistrarAsync(NovoCadastro());
+
+        var usuario = await service.ObterUsuarioAsync(criado.Id);
+
+        Assert.Equal(new UsuarioDto(criado.Id, "ana@exemplo.com"), usuario);
+    }
+
+    [Fact(DisplayName = "Obter usuário que não existe é sessão inválida")]
+    public async Task ObterUsuario_Inexistente_EhSessaoInvalida()
+    {
+        using var banco = new BancoDeTeste();
+        using var db = banco.CriarContexto();
+
+        await Assert.ThrowsAsync<SessaoInvalidaException>(() => CriarService(db).ObterUsuarioAsync(12345));
+    }
+
     [Fact(DisplayName = "Dois logins geram tokens diferentes (identificador único por token)")]
     public async Task Token_TemIdentificadorUnico()
     {

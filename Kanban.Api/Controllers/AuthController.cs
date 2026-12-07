@@ -1,5 +1,8 @@
 using Kanban.Api.Application;
 using Kanban.Api.Application.Dtos;
+using Kanban.Api.Application.Excecoes;
+using Kanban.Api.Infrastructure;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Kanban.Api.Controllers;
@@ -25,4 +28,12 @@ public class AuthController : ControllerBase
     [HttpPost("entrar")]
     public async Task<IActionResult> Entrar(EntrarDto dto)
         => Ok(await _service.EntrarAsync(dto));
+
+    [Authorize]
+    [HttpGet("eu")]
+    public async Task<IActionResult> Eu()
+    {
+        var usuarioId = User.ObterUsuarioId() ?? throw new SessaoInvalidaException();
+        return Ok(await _service.ObterUsuarioAsync(usuarioId));
+    }
 }

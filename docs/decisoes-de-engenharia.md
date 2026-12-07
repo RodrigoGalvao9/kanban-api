@@ -246,8 +246,11 @@ Panorama completo em [seguranca.md](seguranca.md).
 - **Sem vazamento de quais e-mails existem no login:** e-mail inexistente e senha errada dão a mesma resposta 401, e o tempo é equalizado conferindo a senha contra um hash de equilíbrio. Hash inválido no banco (como o do usuário legado) vale como senha errada, nunca como 500.
 - **Cadastro aberto, com chave para fechá-lo** (`Registro__Habilitado=false`; quem já tem conta continua entrando). Registrar um e-mail que já existe responde 409; isso revela que o e-mail existe. É o preço de não ter verificação por e-mail.
 - **Senha:** entre 10 e 128 caracteres; o teto evita que uma senha gigante vire trabalho caro de hash. Sem regras de composição.
-- **Estado atual:** o token é emitido, mas **ainda não é exigido** em nenhuma rota; isso vem nos próximos patches, assim como a limitação de taxa (login e cadastro ainda não têm).
-- **Garantia:** `AutenticacaoTests`, `AuthServiceTests` e `ConfiguracaoJwtTests`.
+- **Validação do token:** assinatura, emissor, destinatário e validade (folga de 30 s). O algoritmo é fixo em HS256, então `alg: none` e outros algoritmos são recusados. Os claims mantêm os nomes originais (`MapInboundClaims` desligado): o usuário vem de `sub`, que só vale como inteiro positivo.
+- **Recusa sem pista:** qualquer token inválido recebe a mesma resposta 401, com `WWW-Authenticate: Bearer` e sem dizer o motivo (expirado, assinatura, destinatário...). O token só é lido do cabeçalho `Authorization`, nunca da query string.
+- **Token de usuário apagado:** `GET /auth/eu` consulta o banco e responde 401, em vez de confiar só no token.
+- **Estado atual:** o token é emitido e validado (`GET /auth/eu`), mas **ainda não é exigido** nas rotas de dados; isso vem no próximo patch, assim como a limitação de taxa (login e cadastro ainda não têm).
+- **Garantia:** `AutenticacaoTests`, `ValidacaoDeTokenTests`, `AuthServiceTests` e `ConfiguracaoJwtTests`.
 
 ## Pontos em aberto
 

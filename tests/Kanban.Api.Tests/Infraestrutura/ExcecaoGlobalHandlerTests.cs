@@ -118,6 +118,17 @@ public class ExcecaoGlobalHandlerTests
         Assert.Equal("E-mail ou senha inválidos.", detalhe);
     }
 
+    [Fact(DisplayName = "Sessão inválida devolve 401")]
+    public async Task SessaoInvalida_Retorna401()
+    {
+        var (tratada, status, corpo) = await ExecutarAsync(new SessaoInvalidaException());
+
+        Assert.True(tratada);
+        Assert.Equal(StatusCodes.Status401Unauthorized, status);
+        var detalhe = JsonDocument.Parse(corpo).RootElement.GetProperty("detail").GetString();
+        Assert.Equal("Sessão inválida.", detalhe);
+    }
+
     [Fact(DisplayName = "Cadastro desabilitado devolve 403")]
     public async Task CadastroDesabilitado_Retorna403()
     {

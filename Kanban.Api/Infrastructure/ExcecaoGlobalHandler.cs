@@ -26,7 +26,7 @@ public class ExcecaoGlobalHandler : IExceptionHandler
             NaoEncontradoException => (StatusCodes.Status404NotFound, "Recurso não encontrado"),
             ConflitoException => (StatusCodes.Status409Conflict, "Conflito"),
             RequisicaoInvalidaException => (StatusCodes.Status400BadRequest, "Requisição inválida"),
-            CredenciaisInvalidasException => (StatusCodes.Status401Unauthorized, "Não autenticado"),
+            CredenciaisInvalidasException or SessaoInvalidaException => (StatusCodes.Status401Unauthorized, "Não autenticado"),
             CadastroDesabilitadoException => (StatusCodes.Status403Forbidden, "Acesso negado"),
             // Duas requisições simultâneas passaram pela checagem prévia e o índice único do banco barrou a segunda
             DbUpdateException erroDeBanco when EhViolacaoDeUnicidade(erroDeBanco)

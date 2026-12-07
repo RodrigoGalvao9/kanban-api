@@ -111,6 +111,7 @@ Todas sob `/api/v1`.
 |---|---|---|
 | POST | `/auth/registrar` | Criar uma conta (e-mail e senha de 10 a 128 caracteres) |
 | POST | `/auth/entrar` | Entrar e receber um token JWT (`accessToken`, `tipoDoToken`, `expiraEm`) |
+| GET | `/auth/eu` | Dados do usuário do token (exige `Authorization: Bearer <token>`) |
 
 O token ainda **não é exigido** nas demais rotas; isso entra nos próximos passos. O segredo que assina os tokens vem do ambiente:
 
@@ -184,7 +185,7 @@ Os erros seguem o formato `ProblemDetails` (RFC 9457), com `status`, `title` e `
 | Status | Quando |
 |---|---|
 | 400 | Dados inválidos (nome vazio, cor fora de 1-4, texto grande demais) ou referências de posição incoerentes |
-| 401 | E-mail ou senha inválidos no login |
+| 401 | E-mail ou senha inválidos no login, ou token ausente ou inválido |
 | 403 | Cadastro de novos usuários desabilitado |
 | 404 | Quadro, coluna ou cartão não encontrado |
 | 409 | Nome duplicado dentro do seu escopo; `detail` é genérico e não repete o nome enviado |

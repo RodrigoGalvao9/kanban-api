@@ -69,6 +69,16 @@ public class AuthService
         return _tokens.Gerar(usuario);
     }
 
+    public async Task<UsuarioDto> ObterUsuarioAsync(int id)
+    {
+        var usuario = await _db.Usuarios.AsNoTracking()
+            .Where(u => u.Id == id)
+            .Select(u => new UsuarioDto(u.Id, u.Email))
+            .FirstOrDefaultAsync();
+
+        return usuario ?? throw new SessaoInvalidaException();
+    }
+
     private static string NormalizarEmail(string email) => email.Trim().ToLowerInvariant();
 
     private bool SenhaConfere(Usuario usuario, string hash, string senha)
