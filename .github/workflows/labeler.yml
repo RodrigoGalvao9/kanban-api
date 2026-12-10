@@ -1,0 +1,23 @@
+name: Rótulos do PR
+
+on:
+  # pull_request_target roda o workflow que está na main, com permissão de escrever no PR
+  pull_request_target:
+    branches:
+      - main
+    types: [opened, synchronize, reopened]
+
+jobs:
+  rotular:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      # Este job NÃO faz checkout do código do PR: como roda com permissão de escrita, executar código de um
+      # PR aqui seria um risco. O labeler só lê a lista de arquivos alterados pela API do GitHub.
+      # Fixada pelo SHA do commit da v7.0.0 (uma tag pode ser movida; o SHA, não).
+      - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
+        with:
+          # Remove o rótulo quando o PR deixa de mexer nos arquivos que o justificavam
+          sync-labels: true
