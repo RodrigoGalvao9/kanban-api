@@ -1,0 +1,67 @@
+# Rótulos aplicados automaticamente aos PRs (workflow: .github/workflows/labeler.yml).
+# Sintaxe: https://github.com/actions/labeler  |  Um PR recebe todos os rótulos cujas regras casarem.
+
+# ---- Por arquivos alterados ----
+
+api:
+  - changed-files:
+      - any-glob-to-any-file: 'Kanban.Api/**'
+
+testes:
+  - changed-files:
+      - any-glob-to-any-file: 'tests/**'
+
+documentação:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'docs/**'
+          - 'README.md'
+          - '.github/copilot-instructions.md'
+
+infra:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'compose.yaml'
+          - 'Dockerfile'
+          - '.dockerignore'
+          - '.env.example'
+          - '.github/**'
+          - 'tests/container-smoke.sh'
+
+# O submódulo do kanban-database aparece como o arquivo "database"
+banco:
+  - changed-files:
+      - any-glob-to-any-file: 'database'
+
+dependências:
+  - changed-files:
+      - any-glob-to-any-file:
+          - '**/*.csproj'
+          - 'Directory.Build.props'
+          - 'Directory.Packages.props'
+
+segurança:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'docs/seguranca.md'
+          - 'Kanban.Api/Application/Auth*'
+          - 'Kanban.Api/Application/Jwt*'
+          - 'Kanban.Api/Application/TokenService.cs'
+          - 'Kanban.Api/Application/IUsuarioAtual.cs'
+          - 'Kanban.Api/Controllers/AuthController.cs'
+          - 'Kanban.Api/Infrastructure/Autenticacao*'
+          - 'Kanban.Api/Infrastructure/ClaimsPrincipalExtensions.cs'
+          - 'Kanban.Api/Infrastructure/UsuarioAtual*.cs'
+          - 'Kanban.Api/Infrastructure/OpenApiSeguranca*'
+          - 'tests/**/Seguranca/**'
+
+# ---- Pelo nome da branch (regex) ----
+
+funcionalidade:
+  - head-branch: ['^feat/', '^feature/']
+
+correção:
+  - head-branch: ['^fix/', '^bugfix/']
+
+manutenção:
+  - head-branch: ['^chore/', '^refactor/']
