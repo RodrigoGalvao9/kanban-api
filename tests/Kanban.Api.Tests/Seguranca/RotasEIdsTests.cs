@@ -19,7 +19,7 @@ public class IdsNaRotaTests : IClassFixture<KanbanApiFixture>
 
     public IdsNaRotaTests(KanbanApiFixture fabrica)
     {
-        _client = fabrica.CreateClient();
+        _client = fabrica.CriarSessao().Cliente;
     }
 
     public static IEnumerable<object[]> Casos()
@@ -74,7 +74,7 @@ public class IdsNoCorpoTests : IClassFixture<KanbanApiFixture>
 
     public IdsNoCorpoTests(KanbanApiFixture fabrica)
     {
-        _client = fabrica.CreateClient();
+        _client = fabrica.CriarSessao().Cliente;
     }
 
     public static IEnumerable<object[]> Casos()
@@ -128,7 +128,7 @@ public class RotasEMetodosTests : IClassFixture<KanbanApiFixture>
 
     public RotasEMetodosTests(KanbanApiFixture fabrica)
     {
-        _client = fabrica.CreateClient();
+        _client = fabrica.CriarSessao().Cliente;
     }
 
     [Theory(DisplayName = "Método HTTP que a rota não aceita devolve 405")]

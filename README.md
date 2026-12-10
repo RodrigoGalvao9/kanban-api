@@ -3,7 +3,7 @@
 API REST para gerenciar quadros, colunas e cartões, no estilo Kanban.
 Este repositório contém apenas o **back-end**. O front-end (Angular) fica no repositório separado [kanban-web](https://github.com/RodrigoGalvao9/kanban-web).
 
-> **Atenção:** a API não tem autenticação nem autorização e foi configurada para uso local em desenvolvimento. Não a exponha a uma rede sem implementar as proteções descritas em [segurança](docs/seguranca.md).
+> **Atenção:** a API exige login (JWT), mas ainda **não separa os dados por usuário**: qualquer usuário autenticado vê e altera os quadros de todos. Não a exponha a uma rede antes de concluir as proteções descritas em [segurança](docs/seguranca.md).
 
 ## Tecnologias
 
@@ -113,7 +113,7 @@ Todas sob `/api/v1`.
 | POST | `/auth/entrar` | Entrar e receber um token JWT (`accessToken`, `tipoDoToken`, `expiraEm`) |
 | GET | `/auth/eu` | Dados do usuário do token (exige `Authorization: Bearer <token>`) |
 
-O token ainda **não é exigido** nas demais rotas; isso entra nos próximos passos. O segredo que assina os tokens vem do ambiente:
+Todas as demais rotas exigem `Authorization: Bearer <token>` e respondem 401 sem ele. O segredo que assina os tokens vem do ambiente:
 
 | Variável | Para quê |
 |---|---|
@@ -121,8 +121,7 @@ O token ainda **não é exigido** nas demais rotas; isso entra nos próximos pas
 | `Jwt__MinutosDeValidade` | Validade do token (padrão 60) |
 | `Registro__Habilitado` | `false` fecha o cadastro de novos usuários (padrão `true`) |
 
-Em desenvolvimento, o `appsettings.Development.json` traz uma chave própria para desenvolvimento.
-
+Em desenvolvimento, o `appsettings.Development.json` traz uma chave própria para desenvolvimento. O Swagger de desenvolvimento ainda não tem o botão para informar o token; para testar à mão, use `curl` ou um cliente HTTP com o cabeçalho `Authorization`.\n
 ### Quadro
 
 | Método | Rota | Operação |

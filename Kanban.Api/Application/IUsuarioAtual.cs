@@ -1,7 +1,7 @@
 namespace Kanban.Api.Application;
 
-// Quem está fazendo a requisição. Hoje só o QuadroService usa, para dar dono ao quadro criado.
+// Quem está fazendo a requisição. Lança SessaoInvalidaException se a requisição não identifica um usuário.
 public interface IUsuarioAtual
 {
-    Task<int> ObterIdAsync();
+    int Id { get; }
 }

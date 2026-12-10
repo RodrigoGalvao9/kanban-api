@@ -233,7 +233,7 @@ Panorama completo em [seguranca.md](seguranca.md).
 - **Nome único por usuário:** o índice `(UsuarioId, Nome)` substitui o índice único global do nome do quadro.
 - **Usuários:** e-mail único, guardado normalizado (minúsculas, sem espaços nas pontas) pela aplicação. O hash da senha será calculado pela aplicação, junto com a autenticação (Patch 4).
 - **Quadros anteriores aos usuários:** a M002 os entrega a `legado@kanban.local`, cuja `SenhaHash` não confere com senha alguma; só existe se havia quadros.
-- **Estado de transição:** até a autorização por dono (Patch 5), `UsuarioAtualDeTransicao` dá todo quadro novo a `transicao@kanban.local`, as consultas ainda não filtram por dono e a checagem de nome duplicado segue global. Nada disso restringe acesso ainda.
+- **Estado atual:** o dono do quadro criado é o usuário do token (`IUsuarioAtual`). As consultas ainda não filtram por dono (qualquer usuário autenticado vê e altera tudo) e a checagem de nome duplicado segue global; isso muda na autorização por dono (Patch 5).
 - **Garantia:** `ModeloDeUsuariosTests`; o campo `UsuarioId` é proibido em DTOs de entrada (`ArquiteturaTests`) e ignorado no corpo (`OverpostingTests`).
 
 ### D40. Autenticação com e-mail, senha e JWT
@@ -249,7 +249,9 @@ Panorama completo em [seguranca.md](seguranca.md).
 - **Validação do token:** assinatura, emissor, destinatário e validade (folga de 30 s). O algoritmo é fixo em HS256, então `alg: none` e outros algoritmos são recusados. Os claims mantêm os nomes originais (`MapInboundClaims` desligado): o usuário vem de `sub`, que só vale como inteiro positivo.
 - **Recusa sem pista:** qualquer token inválido recebe a mesma resposta 401, com `WWW-Authenticate: Bearer` e sem dizer o motivo (expirado, assinatura, destinatário...). O token só é lido do cabeçalho `Authorization`, nunca da query string.
 - **Token de usuário apagado:** `GET /auth/eu` consulta o banco e responde 401, em vez de confiar só no token.
-- **Estado atual:** o token é emitido e validado (`GET /auth/eu`), mas **ainda não é exigido** nas rotas de dados; isso vem no próximo patch, assim como a limitação de taxa (login e cadastro ainda não têm).
+- **Login exigido em tudo, por padrão:** uma política padrão (`FallbackPolicy`) exige usuário autenticado em toda rota; só `registrar` e `entrar` declaram `[AllowAnonymous]` (e o documento OpenAPI, só em desenvolvimento). Uma rota nova nasce protegida, e dois testes impedem exceções sem querer: um por reflexão (só esses dois métodos são anônimos) e um que lê todas as operações do OpenAPI e exige 401 sem token.
+- **O dono vem do token:** `IUsuarioAtual` lê o `sub` do token já validado; o cliente nunca informa o dono. Ao criar um quadro confere-se que a conta ainda existe: token de conta apagada recebe 401.
+- **Estado atual:** falta separar os dados por usuário (Patch 5) e limitar a taxa de login e cadastro.
 - **Garantia:** `AutenticacaoTests`, `ValidacaoDeTokenTests`, `AuthServiceTests` e `ConfiguracaoJwtTests`.
 
 ## Pontos em aberto

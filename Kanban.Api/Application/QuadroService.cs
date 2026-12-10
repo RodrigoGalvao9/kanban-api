@@ -19,6 +19,11 @@ public class QuadroService
 
     public async Task<QuadroResumoDto> CriarAsync(CriarQuadroDto dto)
     {
+        // O dono é o usuário do token. Se a conta foi apagada, o token ainda é válido, mas não vale mais nada.
+        var usuarioId = _usuarioAtual.Id;
+        if (!await _db.Usuarios.AnyAsync(u => u.Id == usuarioId))
+            throw new SessaoInvalidaException();
+
         var nome = dto.Nome.Trim();
 
         var jaExiste = await _db.Quadros.AnyAsync(q => q.Nome == nome);
@@ -29,7 +34,7 @@ public class QuadroService
         {
             Nome = nome,
             Cor = dto.Cor,
-            UsuarioId = await _usuarioAtual.ObterIdAsync()
+            UsuarioId = usuarioId
         };
 
         _db.Quadros.Add(quadro);

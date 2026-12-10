@@ -77,7 +77,8 @@ builder.Services.AddAutenticacaoJwt();
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<AuthService>();
 
-builder.Services.AddScoped<IUsuarioAtual, UsuarioAtualDeTransicao>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IUsuarioAtual, UsuarioAtual>();
 builder.Services.AddScoped<QuadroService>();
 builder.Services.AddScoped<ColunaService>();
 builder.Services.AddScoped<CartaoService>();
@@ -99,7 +100,7 @@ var app = builder.Build();
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
     app.UseSwaggerUI(o => o.SwaggerEndpoint("/openapi/v1.json", "Kanban API v1"));
 }
 

@@ -18,6 +18,7 @@ public class AuthController : ControllerBase
         _service = service;
     }
 
+    [AllowAnonymous]
     [HttpPost("registrar")]
     public async Task<IActionResult> Registrar(RegistrarUsuarioDto dto)
     {
@@ -25,6 +26,7 @@ public class AuthController : ControllerBase
         return StatusCode(StatusCodes.Status201Created, criado);
     }
 
+    [AllowAnonymous]
     [HttpPost("entrar")]
     public async Task<IActionResult> Entrar(EntrarDto dto)
         => Ok(await _service.EntrarAsync(dto));
