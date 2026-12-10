@@ -250,6 +250,7 @@ Panorama completo em [seguranca.md](seguranca.md).
 - **Recusa sem pista:** qualquer token inválido recebe a mesma resposta 401, com `WWW-Authenticate: Bearer` e sem dizer o motivo (expirado, assinatura, destinatário...). O token só é lido do cabeçalho `Authorization`, nunca da query string.
 - **Token de usuário apagado:** `GET /auth/eu` consulta o banco e responde 401, em vez de confiar só no token.
 - **Login exigido em tudo, por padrão:** uma política padrão (`FallbackPolicy`) exige usuário autenticado em toda rota; só `registrar` e `entrar` declaram `[AllowAnonymous]` (e o documento OpenAPI, só em desenvolvimento). Uma rota nova nasce protegida, e dois testes impedem exceções sem querer: um por reflexão (só esses dois métodos são anônimos) e um que lê todas as operações do OpenAPI e exige 401 sem token.
+- **Swagger de desenvolvimento com o botão Authorize:** o documento OpenAPI declara o esquema Bearer (JWT), exigido globalmente, e as duas operações anônimas o dispensam. Isso só descreve a API para o Swagger UI; quem barra as requisições sem token continua sendo a política de autorização.
 - **O dono vem do token:** `IUsuarioAtual` lê o `sub` do token já validado; o cliente nunca informa o dono. Ao criar um quadro confere-se que a conta ainda existe: token de conta apagada recebe 401.
 - **Estado atual:** falta separar os dados por usuário (Patch 5) e limitar a taxa de login e cadastro.
 - **Garantia:** `AutenticacaoTests`, `ValidacaoDeTokenTests`, `AuthServiceTests` e `ConfiguracaoJwtTests`.

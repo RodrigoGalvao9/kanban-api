@@ -60,7 +60,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Encoder = JavaScriptEncoder.Default;
 });
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options => options.AddEsquemaBearer());
 
 // Configuração do JWT: a chave vem do ambiente e a API se recusa a iniciar sem ela (ou com uma chave curta).
 // As opções são lidas de forma preguiçosa porque os testes sobrescrevem a configuração depois deste ponto.
@@ -101,7 +101,12 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi().AllowAnonymous();
-    app.UseSwaggerUI(o => o.SwaggerEndpoint("/openapi/v1.json", "Kanban API v1"));
+    app.UseSwaggerUI(o =>
+    {
+        o.SwaggerEndpoint("/openapi/v1.json", "Kanban API v1");
+        // Guarda o token no navegador; sem isso, recarregar a página obriga a informá-lo de novo
+        o.EnablePersistAuthorization();
+    });
 }
 
 app.Use(async (context, next) =>
