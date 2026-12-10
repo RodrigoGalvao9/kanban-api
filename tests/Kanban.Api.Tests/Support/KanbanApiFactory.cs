@@ -1,5 +1,6 @@
 using Kanban.Api.Infrastructure;
 using Kanban.Database;
+using System.Net.Http.Headers;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -59,5 +60,23 @@ public class KanbanApiFactory : WebApplicationFactory<Program>
         using var scope = Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<KanbanDbContext>();
         db.Database.ExecuteSqlRaw("""TRUNCATE TABLE "Cartoes", "Colunas", "Quadros", "Usuarios" """);
+    }
+
+    // Cria um usuário direto no banco (sem passar pelo cadastro, que gasta tempo com o hash da senha)
+    // e devolve um cliente que já leva o token dele.
+    public SessaoDeTeste CriarSessao()
+    {
+        using var escopo = Services.CreateScope();
+        var db = escopo.ServiceProvider.GetRequiredService<KanbanDbContext>();
+
+        var usuario = Semente.NovoUsuario();
+        db.Usuarios.Add(usuario);
+        db.SaveChanges();
+
+        var cliente = CreateClient();
+        cliente.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", JwtDeTeste.Gerar(usuario.Id, usuario.Email));
+
+        return new SessaoDeTeste(cliente, new UsuarioDeTeste(usuario.Id, usuario.Email));
     }
 }

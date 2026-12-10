@@ -1,6 +1,7 @@
 using System.Text;
 using Kanban.Api.Application;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -57,7 +58,10 @@ public static class AutenticacaoJwtExtensions
                 };
             });
 
-        services.AddAuthorization();
+        // Política padrão: toda rota exige um usuário autenticado, a menos que declare [AllowAnonymous].
+        // Assim, uma rota nova nasce protegida; esquecer um atributo não abre uma brecha.
+        services.AddAuthorizationBuilder()
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
         return services;
     }

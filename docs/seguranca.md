@@ -48,7 +48,7 @@ Resumo das ameaças consideradas, de como cada uma é coberta por teste e das li
 
 ## Limitações e lacunas conhecidas
 
-- Há cadastro e login com JWT (D40), mas as rotas de dados ainda não exigem token; também faltam a autorização por dono, a limitação de taxa (inclusive no login e no cadastro) e a auditoria de acessos.
+- Há cadastro e login com JWT (D40) e todas as rotas de dados exigem token, mas ainda falta a autorização por dono (qualquer usuário autenticado acessa os dados de todos), a limitação de taxa (inclusive no login e no cadastro) e a auditoria de acessos.
 - O limite de corpo do Kestrel, o cabeçalho `Server: Kestrel` e o HSTS não são exercitados pelos testes (o servidor de teste não é o Kestrel e não usa HTTPS).
 - A origem do CORS está escrita no código. Para outro ambiente, deve vir da configuração.
 - Criar e mover coluna ou cartão travam a linha do quadro (D37); `ConcorrenciaMovimentosTests` verifica que movimentações na mesma lacuna e criações simultâneas não persistem posições duplicadas. Excluir durante um movimento do mesmo item não é coberto.

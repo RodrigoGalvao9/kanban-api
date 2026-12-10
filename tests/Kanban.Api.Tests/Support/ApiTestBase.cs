@@ -11,9 +11,16 @@ public abstract class ApiTestBase : IDisposable
     private readonly KanbanApiFactory _factory;
     private readonly bool _compartilharFabrica;
 
+    private readonly UsuarioDeTeste? _usuarioLogado;
+
+    // Por padrão, já autenticado como um usuário novo: quase todos os testes são sobre dados, que exigem login.
+    // Os testes do próprio login e do cadastro pedem autenticar: false, para partirem de um banco sem usuários.
     protected HttpClient Client { get; }
 
-    protected ApiTestBase(string ambiente = "Development", bool compartilharFabrica = true)
+    protected UsuarioDeTeste UsuarioLogado =>
+        _usuarioLogado ?? throw new InvalidOperationException("Este teste foi criado com autenticar: false.");
+
+    protected ApiTestBase(string ambiente = "Development", bool compartilharFabrica = true, bool autenticar = true)
     {
         _compartilharFabrica = compartilharFabrica;
         if (compartilharFabrica)
@@ -28,9 +35,22 @@ public abstract class ApiTestBase : IDisposable
             _factory = new KanbanApiFactory(ambiente);
         }
 
-        Client = _factory.CreateClient();
         _factory.LimparBanco();
+
+        if (autenticar)
+        {
+            var sessao = _factory.CriarSessao();
+            Client = sessao.Cliente;
+            _usuarioLogado = sessao.Usuario;
+        }
+        else
+        {
+            Client = _factory.CreateClient();
+        }
     }
+
+    // Um cliente sem token, para provar que uma rota recusa quem não fez login
+    protected HttpClient CriarClienteAnonimo() => _factory.CreateClient();
 
     // Lê o banco de teste (para testes de caixa-cinza)
     protected async Task<T> LerBancoAsync<T>(Func<KanbanDbContext, Task<T>> consulta)

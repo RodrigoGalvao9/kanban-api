@@ -29,18 +29,48 @@ echo "Construindo as imagens (migrator e API)..."
 echo "Iniciando Postgres, migrator e API (porta $KANBAN_API_PORT)..."
 "${compose[@]}" up -d --force-recreate api
 
-# Em Production o OpenAPI não é exposto; uma listagem de quadros prova que a API subiu,
-# que as migrations foram aplicadas e que ela conversa com o Postgres.
-url="http://127.0.0.1:${KANBAN_API_PORT}/api/v1/quadros"
+base="http://127.0.0.1:${KANBAN_API_PORT}/api/v1"
+json=(-H "Content-Type: application/json")
+email="smoke@kanban.test"
+senha="senha-de-smoke-123"
+
+falhar() {
+  echo "ERRO: $1" >&2
+  "${compose[@]}" logs --no-color >&2 || true
+  exit 1
+}
+
+# Pronta = o login responde 401 a uma conta inexistente. Isso prova que a API subiu, que as migrations
+# foram aplicadas e que ela consegue consultar o Postgres (o login lê a tabela de usuários).
 deadline=$((SECONDS + 90))
+pronta=0
 while (( SECONDS < deadline )); do
-  if response="$(curl --silent --show-error --fail "$url" 2>/dev/null)" && grep -q '^\[' <<<"$response"; then
-    echo "Container smoke test passou: migrations aplicadas e API respondeu."
-    exit 0
+  codigo="$(curl --silent --output /dev/null --write-out '%{http_code}' -X POST "${json[@]}" \
+    -d "{\"email\":\"$email\",\"senha\":\"x\"}" "$base/auth/entrar" || true)"
+  if [[ "$codigo" == "401" ]]; then
+    pronta=1
+    break
   fi
   sleep 1
 done
+(( pronta == 1 )) || falhar "a API não ficou pronta em até 90 segundos: $base"
 
-echo "ERRO: a API não ficou pronta em até 90 segundos: $url" >&2
-"${compose[@]}" logs --no-color >&2 || true
-exit 1
+curl --silent --show-error --fail -X POST "${json[@]}" \
+  -d "{\"email\":\"$email\",\"senha\":\"$senha\"}" "$base/auth/registrar" >/dev/null \
+  || falhar "o cadastro de um usuário falhou"
+
+resposta="$(curl --silent --show-error --fail -X POST "${json[@]}" \
+  -d "{\"email\":\"$email\",\"senha\":\"$senha\"}" "$base/auth/entrar")" \
+  || falhar "o login falhou"
+token="$(sed -E 's/.*"accessToken"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/' <<<"$resposta")"
+[[ -n "$token" && "$token" != "$resposta" ]] || falhar "o login não devolveu um token"
+
+# Sem token a API tem de recusar; com token, listar os quadros tem de funcionar
+codigo="$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/quadros" || true)"
+[[ "$codigo" == "401" ]] || falhar "listar quadros sem token devia dar 401, deu $codigo"
+
+lista="$(curl --silent --show-error --fail -H "Authorization: Bearer $token" "$base/quadros")" \
+  || falhar "listar quadros com token falhou"
+grep -q '^\[' <<<"$lista" || falhar "a listagem de quadros não devolveu uma lista: $lista"
+
+echo "Container smoke test passou: migrations aplicadas, login funcionando e rotas protegidas."

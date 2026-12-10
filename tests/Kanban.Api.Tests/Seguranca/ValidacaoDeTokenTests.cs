@@ -14,6 +14,8 @@ namespace Kanban.Api.Tests.Seguranca;
 [Trait("Ameaca", "Autenticacao")]
 public class ValidacaoDeTokenTests : ApiTestBase
 {
+    public ValidacaoDeTokenTests() : base(autenticar: false) { }
+
     private const string Eu = "/api/v1/auth/eu";
     private const string Senha = "uma-senha-valida-123";
 

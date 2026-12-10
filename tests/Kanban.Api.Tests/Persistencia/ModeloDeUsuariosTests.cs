@@ -1,5 +1,4 @@
 using Kanban.Api.Domain;
-using Kanban.Api.Infrastructure;
 using Kanban.Api.Tests.Support;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -73,23 +72,5 @@ public sealed class ModeloDeUsuariosTests
         Assert.Equal(outro.Id, await db.Quadros.Select(q => q.Id).SingleAsync());
         Assert.Equal(1, await db.Colunas.CountAsync());
         Assert.Equal(0, await db.Cartoes.CountAsync());
-    }
-
-    [Fact(DisplayName = "O usuário de transição é criado uma única vez, mesmo com chamadas simultâneas")]
-    public async Task UsuarioDeTransicao_EhUnico_MesmoComChamadasSimultaneas()
-    {
-        using var banco = new BancoDeTeste();
-
-        var chamadas = Enumerable.Range(1, 8).Select(async _ =>
-        {
-            using var db = banco.CriarContexto();
-            return await new UsuarioAtualDeTransicao(db).ObterIdAsync();
-        });
-
-        var ids = await Task.WhenAll(chamadas);
-
-        Assert.Single(ids.Distinct());
-        using var leitura = banco.CriarContexto();
-        Assert.Equal(1, await leitura.Usuarios.CountAsync());
     }
 }

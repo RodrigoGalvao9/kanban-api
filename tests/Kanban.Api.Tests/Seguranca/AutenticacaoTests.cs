@@ -15,6 +15,8 @@ namespace Kanban.Api.Tests.Seguranca;
 [Trait("Ameaca", "Autenticacao")]
 public class AutenticacaoTests : ApiTestBase
 {
+    public AutenticacaoTests() : base(autenticar: false) { }
+
     private const string Registrar = "/api/v1/auth/registrar";
     private const string Entrar = "/api/v1/auth/entrar";
     private const string Email = "ana@exemplo.com";
