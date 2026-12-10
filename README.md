@@ -121,7 +121,7 @@ Todas as demais rotas exigem `Authorization: Bearer <token>` e respondem 401 sem
 | `Jwt__MinutosDeValidade` | Validade do token (padrão 60) |
 | `Registro__Habilitado` | `false` fecha o cadastro de novos usuários (padrão `true`) |
 
-Em desenvolvimento, o `appsettings.Development.json` traz uma chave própria para desenvolvimento. O Swagger de desenvolvimento ainda não tem o botão para informar o token; para testar à mão, use `curl` ou um cliente HTTP com o cabeçalho `Authorization`.\n
+Em desenvolvimento, o `appsettings.Development.json` traz uma chave própria para desenvolvimento. No Swagger de desenvolvimento (`/swagger`), chame `POST /auth/entrar`, clique em **Authorize**, cole **só o token** (sem a palavra `Bearer`) e confirme; ele fica salvo no navegador. Em outros clientes HTTP, envie o cabeçalho `Authorization: Bearer <token>`.\n
 ### Quadro
 
 | Método | Rota | Operação |
