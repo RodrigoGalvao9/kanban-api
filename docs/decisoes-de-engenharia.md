@@ -233,7 +233,7 @@ Panorama completo em [seguranca.md](seguranca.md).
 - **Nome único por usuário:** o índice `(UsuarioId, Nome)` substitui o índice único global do nome do quadro.
 - **Usuários:** e-mail único, guardado normalizado (minúsculas, sem espaços nas pontas) pela aplicação. O hash da senha será calculado pela aplicação, junto com a autenticação (Patch 4).
 - **Quadros anteriores aos usuários:** a M002 os entrega a `legado@kanban.local`, cuja `SenhaHash` não confere com senha alguma; só existe se havia quadros.
-- **Estado atual:** o dono do quadro criado é o usuário do token (`IUsuarioAtual`). As consultas ainda não filtram por dono (qualquer usuário autenticado vê e altera tudo) e a checagem de nome duplicado segue global; isso muda na autorização por dono (Patch 5).
+- **Estado atual:** o dono do quadro criado é o usuário do token (`IUsuarioAtual`). Os **quadros** já são filtrados por dono e o nome é único por usuário (Patch 5a); as **colunas** e os **cartões** ainda não filtram por dono, então um usuário autenticado ainda alcança as colunas e os cartões de outro pelos ids (Patches 5b e 5c).
 - **Garantia:** `ModeloDeUsuariosTests`; o campo `UsuarioId` é proibido em DTOs de entrada (`ArquiteturaTests`) e ignorado no corpo (`OverpostingTests`).
 
 ### D40. Autenticação com e-mail, senha e JWT

@@ -49,6 +49,9 @@ public abstract class ApiTestBase : IDisposable
         }
     }
 
+    // Outro usuário, também com token, para provar que os dados de um não vazam para o outro
+    protected SessaoDeTeste CriarOutroUsuario() => _factory.CriarSessao();
+
     // Um cliente sem token, para provar que uma rota recusa quem não fez login
     protected HttpClient CriarClienteAnonimo() => _factory.CreateClient();
 
