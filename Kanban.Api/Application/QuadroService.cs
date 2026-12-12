@@ -26,7 +26,8 @@ public class QuadroService
 
         var nome = dto.Nome.Trim();
 
-        var jaExiste = await _db.Quadros.AnyAsync(q => q.Nome == nome);
+        // O nome é único por usuário: dois usuários podem ter quadros com o mesmo nome
+        var jaExiste = await QuadrosDe(usuarioId).AnyAsync(q => q.Nome == nome);
         if (jaExiste)
             throw new ConflitoException("Já existe um quadro com esse nome.");
 
@@ -45,13 +46,15 @@ public class QuadroService
 
     public async Task<QuadroResumoDto> EditarAsync(int quadroId, EditarQuadroDto dto)
     {
-        var quadro = await _db.Quadros.FirstOrDefaultAsync(q => q.Id == quadroId);
+        var usuarioId = _usuarioAtual.Id;
+
+        var quadro = await QuadrosDe(usuarioId).FirstOrDefaultAsync(q => q.Id == quadroId);
         if (quadro is null)
             throw new NaoEncontradoException("Quadro não encontrado.");
 
         var nome = dto.Nome.Trim();
 
-        var duplicado = await _db.Quadros.AnyAsync(q => q.Nome == nome && q.Id != quadroId);
+        var duplicado = await QuadrosDe(usuarioId).AnyAsync(q => q.Nome == nome && q.Id != quadroId);
         if (duplicado)
             throw new ConflitoException("Já existe um quadro com esse nome.");
 
@@ -64,7 +67,7 @@ public class QuadroService
 
     public async Task<QuadroCompletoDto> AbrirAsync(int quadroId)
     {
-        var quadro = await _db.Quadros
+        var quadro = await QuadrosDe(_usuarioAtual.Id)
             .AsNoTracking()
             .Where(q => q.Id == quadroId)
             .Select(q => new QuadroCompletoDto(
@@ -92,7 +95,7 @@ public class QuadroService
 
     public async Task ApagarAsync(int quadroId)
     {
-        var quadro = await _db.Quadros.FirstOrDefaultAsync(q => q.Id == quadroId);
+        var quadro = await QuadrosDe(_usuarioAtual.Id).FirstOrDefaultAsync(q => q.Id == quadroId);
         if (quadro is null)
             throw new NaoEncontradoException("Quadro não encontrado.");
 
@@ -102,10 +105,14 @@ public class QuadroService
 
     public async Task<List<QuadroResumoDto>> ListarAsync()
     {
-        return await _db.Quadros
+        return await QuadrosDe(_usuarioAtual.Id)
             .AsNoTracking()
             .OrderBy(q => q.Nome)
             .Select(q => new QuadroResumoDto(q.Id, q.Nome, q.Cor))
             .ToListAsync();
     }
+
+    // Todo acesso a quadros passa por aqui. Um quadro de outro usuário é tratado como inexistente (404,
+    // nunca 403): assim, quem tenta um id alheio não descobre que ele existe.
+    private IQueryable<Quadro> QuadrosDe(int usuarioId) => _db.Quadros.Where(q => q.UsuarioId == usuarioId);
 }
