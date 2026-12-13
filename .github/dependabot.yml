@@ -1,0 +1,132 @@
+# Atualizações automáticas de dependências pelo Dependabot.
+# Referência: https://docs.github.com/code-security/reference/supply-chain-security/dependabot-options-reference
+#
+# Há dois mecanismos, e eles se comportam de forma diferente:
+#
+#  - Atualizações de SEGURANÇA: saem na hora, em PRs individuais, quando uma advisory atinge uma dependência.
+#    Precisam estar ligadas em Settings > Advanced Security (Dependabot alerts e Dependabot security updates).
+#    O "cooldown" abaixo NÃO as atrasa.
+#  - Atualizações de VERSÃO (as do arquivo abaixo): semanais, agrupadas em poucos PRs, e com um tempo de espera
+#    para versões recém-lançadas.
+#
+# Pacotes com versão flutuante no .csproj (como "10.*") se atualizam sozinhos a cada restore, então o Dependabot
+# só cuida dos que têm versão fixa. O rótulo "dependências" precisa existir no repositório: rótulos inexistentes
+# são ignorados em silêncio.
+version: 2
+
+updates:
+  # ---- NuGet: Kanban.Api e o projeto de testes ----
+  - package-ecosystem: "nuget"
+    directories:
+      - "/Kanban.Api"
+      - "/tests/Kanban.Api.Tests"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "America/Sao_Paulo"
+    cooldown:
+      default-days: 5
+    open-pull-requests-limit: 5
+    labels:
+      - "dependências"
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      # Pacotes que acompanham o .NET saem juntos, num PR só
+      dotnet:
+        patterns:
+          - "Microsoft.AspNetCore.*"
+          - "Microsoft.EntityFrameworkCore*"
+          - "Microsoft.Extensions.*"
+          - "Microsoft.Bcl.*"
+          - "System.*"
+          - "Npgsql*"
+      testes:
+        patterns:
+          - "xunit*"
+          - "coverlet*"
+          - "Microsoft.NET.Test.Sdk"
+          - "Testcontainers*"
+    ignore:
+      # Esses pacotes estão presos à versão do .NET: subir de major é uma decisão manual (migrar o framework)
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.EntityFrameworkCore*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Bcl.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "System.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Npgsql*"
+        update-types: ["version-update:semver-major"]
+
+  # ---- Docker: imagens base do Dockerfile ----
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "America/Sao_Paulo"
+    cooldown:
+      default-days: 5
+    open-pull-requests-limit: 3
+    labels:
+      - "dependências"
+      - "infra"
+    commit-message:
+      prefix: "chore(docker)"
+    ignore:
+      # sdk:10.0 e aspnet:10.0 já recebem as correções do 10.0 a cada build com --pull; 11.0 é migração de framework
+      - dependency-name: "dotnet/*"
+        update-types: ["version-update:semver-major"]
+
+  # ---- Docker Compose: a imagem do Postgres ----
+  - package-ecosystem: "docker-compose"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "America/Sao_Paulo"
+    cooldown:
+      default-days: 5
+    open-pull-requests-limit: 3
+    labels:
+      - "dependências"
+      - "infra"
+    commit-message:
+      prefix: "chore(docker)"
+    ignore:
+      # Subir de major no Postgres (17 -> 18) NÃO é só trocar a imagem: o volume com os dados da versão antiga
+      # não abre na nova. Exige migrar os dados (pg_dump/pg_upgrade), então fica de fora.
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]
+
+  # ---- GitHub Actions: os workflows em .github/workflows ----
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "America/Sao_Paulo"
+    cooldown:
+      default-days: 5
+    open-pull-requests-limit: 3
+    labels:
+      - "dependências"
+      - "infra"
+    commit-message:
+      prefix: "chore(ci)"
+    groups:
+      # Menores e correções num PR só; mudanças de major vêm separadas, porque costumam mudar o comportamento
+      acoes:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
