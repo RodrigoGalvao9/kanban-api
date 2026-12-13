@@ -16,7 +16,8 @@ documentação:
       - any-glob-to-any-file:
           - 'docs/**'
           - 'README.md'
-          - '.github/copilot-instructions.md'
+          - '.github/*.md'
+          - '.github/ISSUE_TEMPLATE/**'
 
 infra:
   - changed-files:
@@ -25,7 +26,9 @@ infra:
           - 'Dockerfile'
           - '.dockerignore'
           - '.env.example'
-          - '.github/**'
+          - '.github/workflows/**'
+          - '.github/dependabot.yml'
+          - '.github/labeler.yml'
           - 'tests/container-smoke.sh'
 
 # O submódulo do kanban-database aparece como o arquivo "database"
@@ -44,6 +47,7 @@ segurança:
   - changed-files:
       - any-glob-to-any-file:
           - 'docs/seguranca.md'
+          - '.github/SECURITY.md'
           - 'Kanban.Api/Application/Auth*'
           - 'Kanban.Api/Application/Jwt*'
           - 'Kanban.Api/Application/TokenService.cs'

@@ -1,0 +1,40 @@
+name: Sugestão de funcionalidade
+description: Uma ideia ou melhoria para a API
+title: "[Sugestão] "
+labels: ["funcionalidade"]
+body:
+  - type: textarea
+    id: necessidade
+    attributes:
+      label: Qual problema ou necessidade você tem
+      description: Comece pelo problema, não pela solução.
+    validations:
+      required: true
+  - type: textarea
+    id: proposta
+    attributes:
+      label: O que você propõe
+      description: Se mexe em rotas, diga quais (método e caminho) e o formato esperado.
+    validations:
+      required: true
+  - type: textarea
+    id: alternativas
+    attributes:
+      label: Alternativas que você considerou
+  - type: dropdown
+    id: contrato
+    attributes:
+      label: Muda o contrato da API (rotas ou formatos)?
+      options:
+        - Não
+        - Sim, só acrescenta
+        - Sim, e pode quebrar quem já usa
+        - Não sei
+    validations:
+      required: true
+  - type: checkboxes
+    id: contribuir
+    attributes:
+      label: Contribuição
+      options:
+        - label: Posso abrir um PR com isso (veja o guia de contribuição)

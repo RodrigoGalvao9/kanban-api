@@ -1,0 +1,36 @@
+name: Barreira de acessibilidade
+description: Algo na documentação ou nas mensagens da API que dificulta o uso
+title: "[Acessibilidade] "
+labels: ["accessibility"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Você não precisa saber a causa técnica: descreva o que tentou fazer e o que o impediu. Veja a [página de acessibilidade](../blob/main/.github/ACCESSIBILITY.md).
+  - type: textarea
+    id: experiencia
+    attributes:
+      label: O que você tentou fazer e o que o impediu
+    validations:
+      required: true
+  - type: dropdown
+    id: onde
+    attributes:
+      label: Onde acontece
+      options:
+        - Documentação (README, docs)
+        - Mensagens de erro da API
+        - Swagger UI (desenvolvimento)
+        - Modelos de issue ou de PR
+        - Outro
+    validations:
+      required: true
+  - type: textarea
+    id: ambiente
+    attributes:
+      label: Tecnologia assistiva ou ambiente que você usa
+      description: Por exemplo, o leitor de tela, o navegador ou a ferramenta. É opcional.
+  - type: textarea
+    id: sugestao
+    attributes:
+      label: Alguma alternativa ou sugestão
