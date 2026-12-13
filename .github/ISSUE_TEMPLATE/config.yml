@@ -1,0 +1,6 @@
+# Desliga a issue em branco: quem abre uma issue escolhe um dos formulários abaixo.
+blank_issues_enabled: false
+contact_links:
+  - name: Reportar uma vulnerabilidade de segurança
+    url: https://github.com/RodrigoGalvao9/kanban-api/security/advisories/new
+    about: Não abra uma issue pública para falhas de segurança. Use este relato privado.

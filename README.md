@@ -209,6 +209,13 @@ O banco é PostgreSQL e o esquema é mantido no repositório kanban-database (mi
 - [Diário de testes](docs/diario-de-testes.md): histórico da criação e evolução da suíte
 - [Segurança](docs/seguranca.md): ameaças cobertas, limitações e checklist antes de publicar
 
+## Comunidade
+
+- [Como contribuir](.github/CONTRIBUTING.md)
+- [Código de Conduta](.github/CODE_OF_CONDUCT.md)
+- [Política de Segurança](.github/SECURITY.md): como relatar uma vulnerabilidade
+- [Acessibilidade](.github/ACCESSIBILITY.md): como relatar uma barreira
+
 ## Testes
 
 ```bash
