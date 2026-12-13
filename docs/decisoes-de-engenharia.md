@@ -255,6 +255,16 @@ Panorama completo em [seguranca.md](seguranca.md).
 - **Estado atual:** falta separar os dados por usuário (Patch 5) e limitar a taxa de login e cadastro.
 - **Garantia:** `AutenticacaoTests`, `ValidacaoDeTokenTests`, `AuthServiceTests` e `ConfiguracaoJwtTests`.
 
+### D41. Dependências: auditoria como erro e Dependabot
+
+- **Escolha:** `NuGetAuditMode=all`, com NU1903 e NU1904 como erro (o build falha com vulnerabilidade alta ou crítica, inclusive em dependência transitiva), mais o Dependabot para propor as atualizações.
+- **Por quê:** a auditoria sozinha só avisa quando o CI já quebrou. Caso real: a advisory `GHSA-jhxf-6qff-p2jg` (dezembro de 2026) derrubou o `dotnet restore`; a saída foi fixar `Microsoft.Bcl.Cryptography` na 10.0.16, versão que o `Microsoft.IdentityModel.Tokens` não pedia.
+- **Segurança x versão:** atualizações de segurança são individuais e imediatas, e o cooldown não as atrasa. Atualizações de versão são semanais, agrupadas (`dotnet`, `testes`, `acoes`) e esperam 5 dias depois do lançamento, para não adotar uma versão publicada às pressas ou comprometida.
+- **Majors ignorados** nos pacotes presos ao .NET (AspNetCore, EF Core, Extensions, Bcl, System, Npgsql), nas imagens `dotnet/*` e no `postgres`: subir de major é decisão manual. No Postgres, em particular, a imagem nova não abre o volume da versão antiga; exige migrar os dados.
+- **Versões flutuantes** (`10.*`, `8.*`, `4.*`) no `.csproj` não são tocadas pelo Dependabot: resolvem para a mais nova a cada restore, e quem as vigia é a auditoria.
+- **O labeler não roda em PRs do Dependabot:** o token de um workflow disparado por ele é somente leitura. O próprio Dependabot aplica os rótulos (`dependências` e, nas imagens e nos workflows, `infra`), e esses rótulos precisam existir no repositório.
+- **Fora do alcance:** a imagem `postgres:17` do job de testes do CI e a dos `docker run` da documentação não são vistas pelo Dependabot e acompanham a do Compose à mão. O submódulo do banco também não é monitorado (o ecossistema `gitsubmodule` poderia fazê-lo).
+
 ## Pontos em aberto
 
 - Testes automatizados: fases 1 a 4 concluídas; falta a fase 5 (extras). Ver `estrategia-de-testes.md`.

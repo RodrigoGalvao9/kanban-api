@@ -9,6 +9,9 @@ on:
 
 jobs:
   rotular:
+    # O Dependabot aplica os próprios rótulos (veja o dependabot.yml). Nos PRs dele, o GitHub trata o
+    # pull_request_target como se viesse de um fork e dá ao token só permissão de leitura: o labeler falharia com 403.
+    if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     permissions:
       contents: read

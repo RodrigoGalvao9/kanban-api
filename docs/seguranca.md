@@ -23,7 +23,7 @@ Resumo das ameaças consideradas, de como cada uma é coberta por teste e das li
 | Exposição do mapa da API | Swagger e OpenAPI só em `Development` | `ExposicaoDeInformacao`: 404 em produção |
 | Detalhes internos em erro 500 | Handler global devolve `ProblemDetails` genérico | `ExposicaoDeInformacao`: corpo sem exceção, tabela, stack trace nem namespaces |
 | Erro do cliente virando 500 (ex.: corpo grande demais) | Handler devolve o status original do servidor, com mensagem fixa | `ExposicaoDeInformacao`: teste do handler; verificação manual com `curl` (413) |
-| Dependência vulnerável | `NuGetAuditMode=all` e build falhando com severidade alta ou crítica | `dotnet list package --vulnerable --include-transitive`; experimento com versão vulnerável conhecida |
+| Dependência vulnerável | `NuGetAuditMode=all` e build falhando com severidade alta ou crítica; o Dependabot propõe as atualizações (D41) | `dotnet list package --vulnerable --include-transitive`; experimento com versão vulnerável conhecida |
 | Corpo de requisição enorme | Limite de 64 KB no Kestrel | Só verificação manual (o servidor de teste não é o Kestrel) |
 
 ## Achados e correções
