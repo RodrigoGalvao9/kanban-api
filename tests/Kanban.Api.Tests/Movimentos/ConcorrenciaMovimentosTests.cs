@@ -64,7 +64,7 @@ public sealed class ConcorrenciaMovimentosTests
         var criacoes = Enumerable.Range(1, 8).Select(async numero =>
         {
             using var db = banco.CriarContexto();
-            return await new ColunaService(db).CriarAsync(
+            return await new ColunaService(db, new UsuarioAtualFixo(quadro.UsuarioId)).CriarAsync(
                 quadro.Id, new CriarColunaDto { Nome = $"Coluna {numero}", Cor = Cor.Cor1 });
         });
 
