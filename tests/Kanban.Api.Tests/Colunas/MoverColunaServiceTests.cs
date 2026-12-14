@@ -27,7 +27,7 @@ public class MoverColunaServiceTests : IDisposable
     private async Task<ColunaDto> MoverAsync(int colunaId, int? anteriorId, int? posteriorId)
     {
         using var db = _banco.CriarContexto();
-        var service = new ColunaService(db);
+        var service = await ServicosDeTeste.ColunaServiceComoDonoAsync(db, colunaId);
         return await service.MoverAsync(colunaId, new MoverColunaDto
         {
             ColunaAnteriorId = anteriorId,

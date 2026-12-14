@@ -103,7 +103,7 @@ public sealed class MoverSequenciasAleatoriasTests : IDisposable
 
                 using (var db = _banco.CriarContexto())
                 {
-                    var service = new ColunaService(db);
+                    var service = new ColunaService(db, new UsuarioAtualFixo(quadro.UsuarioId));
                     await service.MoverAsync(colunaId, new MoverColunaDto
                     {
                         ColunaAnteriorId = anteriorId,

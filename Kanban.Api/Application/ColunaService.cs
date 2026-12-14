@@ -9,18 +9,29 @@ namespace Kanban.Api.Application;
 public class ColunaService
 {
     private readonly KanbanDbContext _db;
+    private readonly IUsuarioAtual _usuarioAtual;
 
-    public ColunaService(KanbanDbContext db)
+    public ColunaService(KanbanDbContext db, IUsuarioAtual usuarioAtual)
     {
         _db = db;
+        _usuarioAtual = usuarioAtual;
     }
 
     public async Task<ColunaDto> CriarAsync(int quadroId, CriarColunaDto dto)
     {
+        var usuarioId = _usuarioAtual.Id;
+
+        // Quadro de outro usuário é tratado como inexistente (404). A conferência vem antes do bloqueio
+        // para nunca travar o quadro de outra pessoa.
+        var ehDoUsuario = await _db.Quadros.AsNoTracking().AnyAsync(q => q.Id == quadroId && q.UsuarioId == usuarioId);
+        if (!ehDoUsuario)
+            throw new NaoEncontradoException("Quadro não encontrado.");
+
         await using var transacao = await _db.Database.BeginTransactionAsync();
         await BloqueioDeQuadro.TravarAsync(_db, quadroId);
 
-        var quadroExiste = await _db.Quadros.AnyAsync(q => q.Id == quadroId);
+        // De novo, já com o bloqueio: o quadro pode ter sido apagado entre a conferência e o bloqueio
+        var quadroExiste = await _db.Quadros.AnyAsync(q => q.Id == quadroId && q.UsuarioId == usuarioId);
         if (!quadroExiste)
             throw new NaoEncontradoException("Quadro não encontrado.");
 
@@ -51,7 +62,7 @@ public class ColunaService
 
     public async Task<ColunaDto> EditarAsync(int colunaId, EditarColunaDto dto)
     {
-        var coluna = await _db.Colunas.FirstOrDefaultAsync(c => c.Id == colunaId);
+        var coluna = await ColunasDe(_usuarioAtual.Id).FirstOrDefaultAsync(c => c.Id == colunaId);
         if (coluna is null)
             throw new NaoEncontradoException("Coluna não encontrada.");
 
@@ -71,7 +82,7 @@ public class ColunaService
 
     public async Task ApagarAsync(int colunaId)
     {
-        var coluna = await _db.Colunas.FirstOrDefaultAsync(c => c.Id == colunaId);
+        var coluna = await ColunasDe(_usuarioAtual.Id).FirstOrDefaultAsync(c => c.Id == colunaId);
         if (coluna is null)
             throw new NaoEncontradoException("Coluna não encontrada.");
 
@@ -81,11 +92,13 @@ public class ColunaService
 
     public async Task<ColunaDto> MoverAsync(int colunaId, MoverColunaDto dto)
     {
+        var usuarioId = _usuarioAtual.Id;
+
         await using var transacao = await _db.Database.BeginTransactionAsync();
 
-        // Descobre o quadro, trava e só então lê a coluna: depois do bloqueio, a leitura
-        // já enxerga o que a transação anterior gravou.
-        var quadroId = await _db.Colunas.AsNoTracking()
+        // Descobre o quadro (só se a coluna for do usuário), trava e só então lê a coluna: depois do
+        // bloqueio, a leitura já enxerga o que a transação anterior gravou.
+        var quadroId = await ColunasDe(usuarioId).AsNoTracking()
             .Where(c => c.Id == colunaId)
             .Select(c => (int?)c.QuadroId)
             .FirstOrDefaultAsync();
@@ -94,7 +107,7 @@ public class ColunaService
 
         await BloqueioDeQuadro.TravarAsync(_db, quadroId.Value);
 
-        var coluna = await _db.Colunas.FirstOrDefaultAsync(c => c.Id == colunaId);
+        var coluna = await ColunasDe(usuarioId).FirstOrDefaultAsync(c => c.Id == colunaId);
         if (coluna is null)
             throw new NaoEncontradoException("Coluna não encontrada.");
 
@@ -143,4 +156,9 @@ public class ColunaService
 
         return new ColunaDto(coluna.Id, coluna.QuadroId, coluna.Nome, coluna.Cor, coluna.Posicao);
     }
+
+    // A posse de uma coluna vem do quadro. Uma coluna de outro usuário é tratada como inexistente (404,
+    // nunca 403). As colunas de referência de um movimento só são procuradas entre as do mesmo quadro,
+    // então o id de uma coluna alheia responde exatamente como o de uma coluna que não existe.
+    private IQueryable<Coluna> ColunasDe(int usuarioId) => _db.Colunas.Where(c => c.Quadro.UsuarioId == usuarioId);
 }
