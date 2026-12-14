@@ -13,7 +13,6 @@ namespace Kanban.Api.Tests.Colunas;
 public class MoverColunaServiceTests : IDisposable
 {
     private readonly BancoDeTeste _banco = new();
-    private int _usuarioId;
 
     public void Dispose() => _banco.Dispose();
 
@@ -22,15 +21,13 @@ public class MoverColunaServiceTests : IDisposable
     private async Task<Quadro> SemearAsync(params long[] posicoes)
     {
         using var db = _banco.CriarContexto();
-        var quadro = await Semente.QuadroComColunasAsync(db, posicoes);
-        _usuarioId = quadro.UsuarioId;
-        return quadro;
+        return await Semente.QuadroComColunasAsync(db, posicoes);
     }
 
     private async Task<ColunaDto> MoverAsync(int colunaId, int? anteriorId, int? posteriorId)
     {
         using var db = _banco.CriarContexto();
-        var service = new ColunaService(db, new UsuarioAtualFixo(_usuarioId));
+        var service = await ServicosDeTeste.ColunaServiceComoDonoAsync(db, colunaId);
         return await service.MoverAsync(colunaId, new MoverColunaDto
         {
             ColunaAnteriorId = anteriorId,
