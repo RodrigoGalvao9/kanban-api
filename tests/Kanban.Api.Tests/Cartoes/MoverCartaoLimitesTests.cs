@@ -26,7 +26,7 @@ public class MoverCartaoLimitesTests : IDisposable
         int cartaoId, int colunaDestinoId, int? anteriorId, int? posteriorId)
     {
         using var db = _banco.CriarContexto();
-        var service = new CartaoService(db);
+        var service = await ServicosDeTeste.CartaoServiceComoDonoDoCartaoAsync(db, cartaoId);
         return await service.MoverAsync(cartaoId, new MoverCartaoDto
         {
             ColunaDestinoId = colunaDestinoId,

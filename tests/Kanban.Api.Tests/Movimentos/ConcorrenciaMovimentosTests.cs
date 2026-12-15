@@ -87,7 +87,7 @@ public sealed class ConcorrenciaMovimentosTests
         var criacoes = Enumerable.Range(1, 8).Select(async numero =>
         {
             using var db = banco.CriarContexto();
-            return await new CartaoService(db).CriarAsync(
+            return await new CartaoService(db, new UsuarioAtualFixo(quadro.UsuarioId)).CriarAsync(
                 colunaId, new CriarCartaoDto { Nome = $"Cartão {numero}", Cor = Cor.Cor1 });
         });
 
@@ -104,7 +104,7 @@ public sealed class ConcorrenciaMovimentosTests
         int posteriorId)
     {
         using var db = new KanbanDbContext(opcoes);
-        var service = new CartaoService(db);
+        var service = await ServicosDeTeste.CartaoServiceComoDonoDoCartaoAsync(db, cartaoId);
         try
         {
             await service.MoverAsync(cartaoId, new MoverCartaoDto
