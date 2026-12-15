@@ -3,7 +3,7 @@
 API REST para gerenciar quadros, colunas e cartões, no estilo Kanban.
 Este repositório contém apenas o **back-end**. O front-end (Angular) fica no repositório separado [kanban-web](https://github.com/RodrigoGalvao9/kanban-web).
 
-> **Atenção:** a API exige login (JWT), mas ainda **não separa os dados por usuário**: qualquer usuário autenticado vê e altera os quadros de todos. Não a exponha a uma rede antes de concluir as proteções descritas em [segurança](docs/seguranca.md).
+> **Atenção:** a API exige login (JWT) e separa os dados por usuário, mas ainda **não limita a taxa de tentativas** de login e cadastro, entre outras proteções listadas em [segurança](docs/seguranca.md). Não a exponha a uma rede antes de concluí-las.
 
 ## Tecnologias
 

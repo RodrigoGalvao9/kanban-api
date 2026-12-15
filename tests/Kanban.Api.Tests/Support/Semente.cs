@@ -1,10 +1,16 @@
 using Kanban.Api.Domain;
 using Kanban.Api.Infrastructure;
+using Microsoft.EntityFrameworkCore;
 
 namespace Kanban.Api.Tests.Support;
 
 public static class Semente
 {
+    // Passa o quadro para outro usuário: para testes que precisam de dois quadros do MESMO dono
+    public static async Task TransferirQuadroAsync(KanbanDbContext db, int quadroId, int novoUsuarioId) =>
+        await db.Quadros.Where(q => q.Id == quadroId)
+            .ExecuteUpdateAsync(s => s.SetProperty(q => q.UsuarioId, novoUsuarioId));
+
     public static Usuario NovoUsuario() => new()
     {
         Email = $"{Guid.NewGuid():N}@teste.local",

@@ -18,4 +18,15 @@ public static class ServicosDeTeste
 
         return new ColunaService(db, new UsuarioAtualFixo(donoId ?? 0));
     }
+
+    // O mesmo, para o CartaoService: age como o dono do cartão informado
+    public static async Task<CartaoService> CartaoServiceComoDonoDoCartaoAsync(KanbanDbContext db, int cartaoId)
+    {
+        var donoId = await db.Cartoes
+            .Where(c => c.Id == cartaoId)
+            .Select(c => (int?)c.Coluna.Quadro.UsuarioId)
+            .FirstOrDefaultAsync();
+
+        return new CartaoService(db, new UsuarioAtualFixo(donoId ?? 0));
+    }
 }

@@ -32,7 +32,7 @@ public class MoverCartaoServiceTests : IDisposable
         int cartaoId, int colunaDestinoId, int? anteriorId, int? posteriorId)
     {
         using var db = _banco.CriarContexto();
-        var service = new CartaoService(db);
+        var service = await ServicosDeTeste.CartaoServiceComoDonoDoCartaoAsync(db, cartaoId);
         return await service.MoverAsync(cartaoId, new MoverCartaoDto
         {
             ColunaDestinoId = colunaDestinoId,
@@ -277,7 +277,26 @@ public class MoverCartaoServiceTests : IDisposable
         var q2 = await SemearAsync(new long[0]);
         var a = Id(q1, "A");
 
+        // Dois quadros do MESMO usuário (o Semente dá um dono a cada quadro)
+        using (var db = _banco.CriarContexto())
+            await Semente.TransferirQuadroAsync(db, q2.Id, q1.UsuarioId);
+
         await Assert.ThrowsAsync<RequisicaoInvalidaException>(
+            () => MoverAsync(a, q2.Colunas[0].Id, null, null));
+
+        var (colunaId, posicao) = await LerCartaoAsync(a);
+        Assert.Equal(q1.Colunas[0].Id, colunaId);
+        Assert.Equal(1000, posicao);
+    }
+
+    [Fact(DisplayName = "Erro: destino em um quadro de OUTRO usuário lança NaoEncontrado e o cartão não sai do lugar")]
+    public async Task Mover_DestinoDeOutroUsuario_LancaNaoEncontradoENaoAltera()
+    {
+        var q1 = await SemearAsync([1000]);
+        var q2 = await SemearAsync(new long[0]); // outro quadro, de outro dono
+        var a = Id(q1, "A");
+
+        await Assert.ThrowsAsync<NaoEncontradoException>(
             () => MoverAsync(a, q2.Colunas[0].Id, null, null));
 
         var (colunaId, posicao) = await LerCartaoAsync(a);

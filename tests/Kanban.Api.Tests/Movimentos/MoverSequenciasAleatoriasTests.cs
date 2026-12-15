@@ -50,7 +50,7 @@ public sealed class MoverSequenciasAleatoriasTests : IDisposable
 
                 using (var db = _banco.CriarContexto())
                 {
-                    var service = new CartaoService(db);
+                    var service = await ServicosDeTeste.CartaoServiceComoDonoDoCartaoAsync(db, cartaoId);
                     await service.MoverAsync(cartaoId, new MoverCartaoDto
                     {
                         ColunaDestinoId = idsColunas[destinoIndice],

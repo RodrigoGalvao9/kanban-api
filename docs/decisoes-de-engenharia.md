@@ -233,7 +233,7 @@ Panorama completo em [seguranca.md](seguranca.md).
 - **Nome único por usuário:** o índice `(UsuarioId, Nome)` substitui o índice único global do nome do quadro.
 - **Usuários:** e-mail único, guardado normalizado (minúsculas, sem espaços nas pontas) pela aplicação. O hash da senha será calculado pela aplicação, junto com a autenticação (Patch 4).
 - **Quadros anteriores aos usuários:** a M002 os entrega a `legado@kanban.local`, cuja `SenhaHash` não confere com senha alguma; só existe se havia quadros.
-- **Estado atual:** o dono do quadro criado é o usuário do token (`IUsuarioAtual`). Os **quadros** (Patch 5a) e as **colunas** (Patch 5b) já são filtrados por dono, e o nome do quadro é único por usuário; os **cartões** ainda não filtram por dono, então um usuário autenticado ainda alcança os cartões de outro pelos ids (Patch 5c).
+- **Estado atual:** o dono do quadro criado é o usuário do token (`IUsuarioAtual`). Quadros (Patch 5a), colunas (5b) e cartões (5c) são filtrados por dono, e o nome do quadro é único por usuário. A posse de uma coluna vem do quadro, e a de um cartão vem da coluna e do quadro. O recurso de outro usuário responde 404, idêntico ao de um id que não existe (nunca 403), e um movimento só aceita coluna de destino e cartões de referência do próprio usuário.
 - **Garantia:** `ModeloDeUsuariosTests`; o campo `UsuarioId` é proibido em DTOs de entrada (`ArquiteturaTests`) e ignorado no corpo (`OverpostingTests`).
 
 ### D40. Autenticação com e-mail, senha e JWT
@@ -252,7 +252,7 @@ Panorama completo em [seguranca.md](seguranca.md).
 - **Login exigido em tudo, por padrão:** uma política padrão (`FallbackPolicy`) exige usuário autenticado em toda rota; só `registrar` e `entrar` declaram `[AllowAnonymous]` (e o documento OpenAPI, só em desenvolvimento). Uma rota nova nasce protegida, e dois testes impedem exceções sem querer: um por reflexão (só esses dois métodos são anônimos) e um que lê todas as operações do OpenAPI e exige 401 sem token.
 - **Swagger de desenvolvimento com o botão Authorize:** o documento OpenAPI declara o esquema Bearer (JWT), exigido globalmente, e as duas operações anônimas o dispensam. Isso só descreve a API para o Swagger UI; quem barra as requisições sem token continua sendo a política de autorização.
 - **O dono vem do token:** `IUsuarioAtual` lê o `sub` do token já validado; o cliente nunca informa o dono. Ao criar um quadro confere-se que a conta ainda existe: token de conta apagada recebe 401.
-- **Estado atual:** falta separar os dados por usuário (Patch 5) e limitar a taxa de login e cadastro.
+- **Estado atual:** os dados já são separados por usuário (D39); falta limitar a taxa de login e cadastro.
 - **Garantia:** `AutenticacaoTests`, `ValidacaoDeTokenTests`, `AuthServiceTests` e `ConfiguracaoJwtTests`.
 
 ### D41. Dependências: auditoria como erro e Dependabot

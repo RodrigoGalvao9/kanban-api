@@ -9,17 +9,22 @@ namespace Kanban.Api.Application;
 public class CartaoService
 {
     private readonly KanbanDbContext _db;
+    private readonly IUsuarioAtual _usuarioAtual;
 
-    public CartaoService(KanbanDbContext db)
+    public CartaoService(KanbanDbContext db, IUsuarioAtual usuarioAtual)
     {
         _db = db;
+        _usuarioAtual = usuarioAtual;
     }
 
     public async Task<CartaoCompletoDto> CriarAsync(int colunaId, CriarCartaoDto dto)
     {
+        var usuarioId = _usuarioAtual.Id;
+
         await using var transacao = await _db.Database.BeginTransactionAsync();
 
-        var quadroId = await _db.Colunas.AsNoTracking()
+        // Só vale uma coluna do usuário; a de outro usuário é tratada como inexistente (404)
+        var quadroId = await ColunasDe(usuarioId).AsNoTracking()
             .Where(c => c.Id == colunaId)
             .Select(c => (int?)c.QuadroId)
             .FirstOrDefaultAsync();
@@ -28,7 +33,7 @@ public class CartaoService
 
         await BloqueioDeQuadro.TravarAsync(_db, quadroId.Value);
 
-        var colunaExiste = await _db.Colunas.AnyAsync(c => c.Id == colunaId);
+        var colunaExiste = await ColunasDe(usuarioId).AnyAsync(c => c.Id == colunaId);
         if (!colunaExiste)
             throw new NaoEncontradoException("Coluna não encontrada.");
 
@@ -60,7 +65,7 @@ public class CartaoService
 
     public async Task<CartaoCompletoDto> EditarAsync(int cartaoId, EditarCartaoDto dto)
     {
-        var cartao = await _db.Cartoes.FirstOrDefaultAsync(c => c.Id == cartaoId);
+        var cartao = await CartoesDe(_usuarioAtual.Id).FirstOrDefaultAsync(c => c.Id == cartaoId);
         if (cartao is null)
             throw new NaoEncontradoException("Cartão não encontrado.");
 
@@ -81,7 +86,7 @@ public class CartaoService
 
     public async Task ApagarAsync(int cartaoId)
     {
-        var cartao = await _db.Cartoes.FirstOrDefaultAsync(c => c.Id == cartaoId);
+        var cartao = await CartoesDe(_usuarioAtual.Id).FirstOrDefaultAsync(c => c.Id == cartaoId);
         if (cartao is null)
             throw new NaoEncontradoException("Cartão não encontrado.");
 
@@ -91,12 +96,14 @@ public class CartaoService
 
     public async Task<CartaoCompletoDto> MoverAsync(int cartaoId, MoverCartaoDto dto)
     {
+        var usuarioId = _usuarioAtual.Id;
+
         await using var transacao = await _db.Database.BeginTransactionAsync();
 
-        // Descobre o quadro, trava e só então lê o cartão: depois do bloqueio, a leitura
-        // já enxerga o que a transação anterior gravou. Todas as colunas de um quadro
-        // compartilham o mesmo bloqueio, então mover entre colunas também é seguro.
-        var quadroDoCartaoId = await _db.Cartoes.AsNoTracking()
+        // Descobre o quadro (só se o cartão for do usuário), trava e só então lê o cartão: depois do
+        // bloqueio, a leitura já enxerga o que a transação anterior gravou. Todas as colunas de um
+        // quadro compartilham o mesmo bloqueio, então mover entre colunas também é seguro.
+        var quadroDoCartaoId = await CartoesDe(usuarioId).AsNoTracking()
             .Where(c => c.Id == cartaoId)
             .Select(c => (int?)c.Coluna.QuadroId)
             .FirstOrDefaultAsync();
@@ -105,11 +112,13 @@ public class CartaoService
 
         await BloqueioDeQuadro.TravarAsync(_db, quadroDoCartaoId.Value);
 
-        var cartao = await _db.Cartoes.FirstOrDefaultAsync(c => c.Id == cartaoId);
+        var cartao = await CartoesDe(usuarioId).FirstOrDefaultAsync(c => c.Id == cartaoId);
         if (cartao is null)
             throw new NaoEncontradoException("Cartão não encontrado.");
 
-        var destino = await _db.Colunas.AsNoTracking()
+        // A coluna de destino também tem de ser do usuário: a de outro usuário responde como uma inexistente.
+        // (Uma coluna de outro quadro do mesmo usuário cai na regra abaixo, com 400.)
+        var destino = await ColunasDe(usuarioId).AsNoTracking()
             .FirstOrDefaultAsync(c => c.Id == dto.ColunaDestinoId);
         if (destino is null)
             throw new NaoEncontradoException("Coluna de destino não encontrada.");
@@ -179,4 +188,11 @@ public class CartaoService
 
         return new CartaoCompletoDto(cartao.Id, cartao.ColunaId, cartao.Nome, cartao.Cor, cartao.Posicao, cartao.Descricao);
     }
+
+    // A posse de um cartão vem da coluna e, dela, do quadro. O de outro usuário é tratado como inexistente
+    // (404, nunca 403). Os cartões de referência de um movimento só são procurados entre os da coluna de destino
+    // (que já é do usuário), então o id de um cartão alheio responde como o de um cartão que não existe.
+    private IQueryable<Cartao> CartoesDe(int usuarioId) => _db.Cartoes.Where(c => c.Coluna.Quadro.UsuarioId == usuarioId);
+
+    private IQueryable<Coluna> ColunasDe(int usuarioId) => _db.Colunas.Where(c => c.Quadro.UsuarioId == usuarioId);
 }
