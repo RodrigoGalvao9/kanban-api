@@ -42,7 +42,8 @@ tests/Kanban.Api.Tests/
 ├── Particionamento/ classes de equivalência de Nome, Cor e Descricao (+ ParticionamentoBase)
 ├── ValorLimite/    bordas de tamanho de Nome e Descricao e valores extremos de Cor
 ├── Seguranca/      overposting, entradas malformadas, injeção, conteúdo hostil, CORS, cabeçalhos,
-│                   documentação em produção e testes de arquitetura por reflexão
+│                   documentação em produção, login e token, proteção das rotas, isolamento entre
+│                   usuários e testes de arquitetura por reflexão
 └── Infraestrutura/ erro inesperado (500) e tratamento de erros do servidor (handler global)
 ```
 

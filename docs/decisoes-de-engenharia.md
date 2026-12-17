@@ -235,6 +235,7 @@ Panorama completo em [seguranca.md](seguranca.md).
 - **Quadros anteriores aos usuários:** a M002 os entrega a `legado@kanban.local`, cuja `SenhaHash` não confere com senha alguma; só existe se havia quadros.
 - **Estado atual:** o dono do quadro criado é o usuário do token (`IUsuarioAtual`). Quadros (Patch 5a), colunas (5b) e cartões (5c) são filtrados por dono, e o nome do quadro é único por usuário. A posse de uma coluna vem do quadro, e a de um cartão vem da coluna e do quadro. O recurso de outro usuário responde 404, idêntico ao de um id que não existe (nunca 403), e um movimento só aceita coluna de destino e cartões de referência do próprio usuário.
 - **Garantia:** `ModeloDeUsuariosTests`; o campo `UsuarioId` é proibido em DTOs de entrada (`ArquiteturaTests`) e ignorado no corpo (`OverpostingTests`).
+- **Rede contra regressão:** `IsolamentoGenericoDasRotasTests` lê todas as operações do OpenAPI e, para cada rota com id, confere com dois usuários que o recurso alheio dá 404 idêntico ao de um id inexistente e que o dono consegue usá-lo. Ele **falha** se surgir uma rota sem id que não esteja na lista conferida, um parâmetro de rota sem mapeamento, ou uma rota com corpo sem corpo de exemplo; assim, uma rota nova não passa sem que alguém decida sobre a posse.
 
 ### D40. Autenticação com e-mail, senha e JWT
 
