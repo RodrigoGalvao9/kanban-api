@@ -4,7 +4,7 @@ Resumo das ameaças consideradas, de como cada uma é coberta por teste e das li
 
 ## Escopo e premissas
 
-- **A API não tem autenticação nem autorização.** Qualquer cliente que alcance a API pode ler e alterar tudo. A premissa é uso local, em desenvolvimento. Antes de expô-la a qualquer rede, isso precisa mudar (ver o checklist no fim).
+- **A API exige login (JWT) em todas as rotas, exceto registrar e entrar, e cada usuário só alcança os próprios dados** (D39 e D40). Ainda assim, ela não está pronta para a internet: faltam itens do checklist no fim, como a limitação de taxa.
 - A API guarda texto livre (nome e descrição) e quem o exibe é o front. A defesa contra XSS depende do front.
 - O banco é PostgreSQL, acessado só pelo EF Core. Em produção, a senha vem do ambiente (`.env`, fora do Git); a senha `dev` do `appsettings.Development.json` é só de um container local descartável.
 
@@ -22,6 +22,9 @@ Resumo das ameaças consideradas, de como cada uma é coberta por teste e das li
 | MIME sniffing | `X-Content-Type-Options: nosniff` em toda resposta | `Cabecalhos`: sucesso, erros e 500 |
 | Exposição do mapa da API | Swagger e OpenAPI só em `Development` | `ExposicaoDeInformacao`: 404 em produção |
 | Detalhes internos em erro 500 | Handler global devolve `ProblemDetails` genérico | `ExposicaoDeInformacao`: corpo sem exceção, tabela, stack trace nem namespaces |
+| Rota usada sem login | Política padrão exige usuário autenticado; só registrar e entrar são anônimas | `ProtecaoDasRotasTests` (lê todas as rotas do OpenAPI) e `AnonimatoDasRotasTests` (reflexão) |
+| Token forjado, adulterado, expirado ou de outro algoritmo | HS256 fixo, e assinatura, emissor, destinatário e validade conferidos; qualquer recusa dá a mesma resposta 401, sem o motivo | `ValidacaoDeTokenTests` (15 ataques, com um caso de controle) |
+| Acesso a dados de outro usuário trocando o id na rota | Toda consulta filtra pelo dono; o recurso alheio responde 404, idêntico ao de um id inexistente | `IsolamentoDeQuadros/Colunas/CartoesTests` e `IsolamentoGenericoDasRotasTests`, que percorre todas as rotas com id |
 | Erro do cliente virando 500 (ex.: corpo grande demais) | Handler devolve o status original do servidor, com mensagem fixa | `ExposicaoDeInformacao`: teste do handler; verificação manual com `curl` (413) |
 | Dependência vulnerável | `NuGetAuditMode=all` e build falhando com severidade alta ou crítica; o Dependabot propõe as atualizações (D41) | `dotnet list package --vulnerable --include-transitive`; experimento com versão vulnerável conhecida |
 | Corpo de requisição enorme | Limite de 64 KB no Kestrel | Só verificação manual (o servidor de teste não é o Kestrel) |
@@ -55,7 +58,7 @@ Resumo das ameaças consideradas, de como cada uma é coberta por teste e das li
 
 ## Checklist antes de publicar a API
 
-1. Adicionar autenticação e autorização, e reavaliar CORS (credenciais, origens por ambiente).
+1. Autenticação e autorização: **feitas** (D39 e D40). Falta reavaliar o CORS (credenciais, origens por ambiente).
 2. Ler a lista de origens do CORS da configuração.
 3. Ligar HSTS e manter o redirecionamento para HTTPS.
 4. Esconder o cabeçalho `Server` (`AddServerHeader = false` no Kestrel).
