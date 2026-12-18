@@ -4,6 +4,7 @@ using Kanban.Api.Application.Excecoes;
 using Kanban.Api.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Kanban.Api.Controllers;
 
@@ -19,6 +20,7 @@ public class AuthController : ControllerBase
     }
 
     [AllowAnonymous]
+    [EnableRateLimiting(LimitacaoDeTaxaExtensions.PoliticaRegistro)]
     [HttpPost("registrar")]
     public async Task<IActionResult> Registrar(RegistrarUsuarioDto dto)
     {
@@ -27,6 +29,7 @@ public class AuthController : ControllerBase
     }
 
     [AllowAnonymous]
+    [EnableRateLimiting(LimitacaoDeTaxaExtensions.PoliticaLogin)]
     [HttpPost("entrar")]
     public async Task<IActionResult> Entrar(EntrarDto dto)
         => Ok(await _service.EntrarAsync(dto));

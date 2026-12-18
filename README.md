@@ -3,7 +3,7 @@
 API REST para gerenciar quadros, colunas e cartões, no estilo Kanban.
 Este repositório contém apenas o **back-end**. O front-end (Angular) fica no repositório separado [kanban-web](https://github.com/RodrigoGalvao9/kanban-web).
 
-> **Atenção:** a API exige login (JWT) e separa os dados por usuário, mas ainda **não limita a taxa de tentativas** de login e cadastro, entre outras proteções listadas em [segurança](docs/seguranca.md). Não a exponha a uma rede antes de concluí-las.
+> **Atenção:** a API exige login (JWT) e separa os dados por usuário, e limita a taxa de tentativas por IP, mas ainda faltam proteções para a internet (CORS por configuração, cabeçalhos de segurança e a configuração do proxy), listadas em [segurança](docs/seguranca.md). Não a exponha a uma rede antes de concluí-las.
 
 ## Tecnologias
 
@@ -120,6 +120,9 @@ Todas as demais rotas exigem `Authorization: Bearer <token>` e respondem 401 sem
 | `Jwt__Key` | Segredo de assinatura, mínimo de 32 caracteres. Obrigatório: a API não inicia sem ele (no Compose, `JWT_KEY` do `.env`) |
 | `Jwt__MinutosDeValidade` | Validade do token (padrão 60) |
 | `Registro__Habilitado` | `false` fecha o cadastro de novos usuários (padrão `true`) |
+| `LimitesDeTaxa__Login__Limite` e `__JanelaSegundos` | Tentativas de login por IP numa janela (padrão 10 a cada 300 s); passou, a resposta é 429 |
+| `LimitesDeTaxa__Registro__Limite` e `__JanelaSegundos` | Cadastros por IP numa janela (padrão 5 por hora) |
+| `LimitesDeTaxa__Global__Limite` e `__JanelaSegundos` | Teto geral de requisições por IP (padrão 300 por minuto) |
 
 Em desenvolvimento, o `appsettings.Development.json` traz uma chave própria para desenvolvimento. No Swagger de desenvolvimento (`/swagger`), chame `POST /auth/entrar`, clique em **Authorize**, cole **só o token** (sem a palavra `Bearer`) e confirme; ele fica salvo no navegador. Em outros clientes HTTP, envie o cabeçalho `Authorization: Bearer <token>`.\n
 ### Quadro
