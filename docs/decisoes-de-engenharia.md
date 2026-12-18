@@ -253,7 +253,7 @@ Panorama completo em [seguranca.md](seguranca.md).
 - **Login exigido em tudo, por padrão:** uma política padrão (`FallbackPolicy`) exige usuário autenticado em toda rota; só `registrar` e `entrar` declaram `[AllowAnonymous]` (e o documento OpenAPI, só em desenvolvimento). Uma rota nova nasce protegida, e dois testes impedem exceções sem querer: um por reflexão (só esses dois métodos são anônimos) e um que lê todas as operações do OpenAPI e exige 401 sem token.
 - **Swagger de desenvolvimento com o botão Authorize:** o documento OpenAPI declara o esquema Bearer (JWT), exigido globalmente, e as duas operações anônimas o dispensam. Isso só descreve a API para o Swagger UI; quem barra as requisições sem token continua sendo a política de autorização.
 - **O dono vem do token:** `IUsuarioAtual` lê o `sub` do token já validado; o cliente nunca informa o dono. Ao criar um quadro confere-se que a conta ainda existe: token de conta apagada recebe 401.
-- **Estado atual:** os dados já são separados por usuário (D39); falta limitar a taxa de login e cadastro.
+- **Estado atual:** os dados já são separados por usuário (D39), e há limitação de taxa por IP no login e no cadastro (D42).
 - **Garantia:** `AutenticacaoTests`, `ValidacaoDeTokenTests`, `AuthServiceTests` e `ConfiguracaoJwtTests`.
 
 ### D41. Dependências: auditoria como erro e Dependabot
@@ -266,6 +266,17 @@ Panorama completo em [seguranca.md](seguranca.md).
 - **O labeler não roda em PRs do Dependabot:** o token de um workflow disparado por ele é somente leitura. O próprio Dependabot aplica os rótulos (`dependências` e, nas imagens e nos workflows, `infra`), e esses rótulos precisam existir no repositório.
 - **Fora do alcance:** a imagem `postgres:17` do job de testes do CI e a dos `docker run` da documentação não são vistas pelo Dependabot e acompanham a do Compose à mão. O submódulo do banco também não é monitorado (o ecossistema `gitsubmodule` poderia fazê-lo).
 
+### D42. Limitação de taxa por IP
+
+- **Escolha:** o limitador nativo do ASP.NET Core (`AddRateLimiter`), com janela fixa por IP e três regras: um teto **geral** (300 requisições por minuto) e dois limites mais apertados, **login** (10 por 5 minutos) e **cadastro** (5 por hora). Passou do limite, a resposta é **429** com `Retry-After` e uma mensagem genérica. Tudo configurável em `LimitesDeTaxa` (por exemplo, `LimitesDeTaxa__Login__Limite`).
+- **Por que o limite de login importa:** sem ele, qualquer cliente testa senhas à vontade. Com 10 tentativas a cada 5 minutos, um IP chega a cerca de 2.900 por dia, o que torna inviável adivinhar uma senha de 10 caracteres ou mais.
+- **Antes da autenticação no pipeline:** quem erra em série é barrado sem gastar o hash PBKDF2 de cada tentativa. Tentativas certas e erradas contam do mesmo jeito: depois do limite, nem a senha certa passa.
+- **No IPv6, o /64 conta como um cliente:** quem controla um bloco /64 troca de endereço à vontade, então o IP inteiro seria um limite fácil de contornar. O IPv4 mapeado em IPv6 vale como o IPv4.
+- **Limite por IP, e só isso:** um ataque distribuído (muitos IPs contra uma conta) não é contido, e não há bloqueio por conta. Bloquear por conta teria o preço de deixar qualquer pessoa trancar a conta de outra. A decisão fica para quando houver motivo.
+- **Atrás de um proxy:** o IP que o limitador enxerga é o do proxy, a não ser que a API confie nos cabeçalhos de encaminhamento (`X-Forwarded-For`). Sem isso, todos os clientes dividem um único limite, que segue seguro, mas um atacante pode esgotá-lo para todos. Confiar nesses cabeçalhos sem restringir quais proxies valem seria pior (o atacante escolheria o próprio IP), então isso é tratado junto com o Nginx e o túnel (próximo passo).
+- **Nos testes**, todos os requests vêm do mesmo "cliente", então os limites ficam altíssimos por padrão e só os testes de limitação os apertam. Um filtro de teste permite escolher o IP por cabeçalho.
+- **Garantia:** `LimiteDeTaxaTests`.
+
 ## Pontos em aberto
 
 - Testes automatizados: fases 1 a 4 concluídas; falta a fase 5 (extras). Ver `estrategia-de-testes.md`.
@@ -275,7 +286,7 @@ Panorama completo em [seguranca.md](seguranca.md).
   - O limite conta unidades UTF-16, então um emoji vale 2.
 - Nome feito só de caracteres invisíveis (como o espaço de largura zero): os testes só garantem que não dá erro 500; é preciso decidir se isso deve ser aceito.
 - Origem do CORS na configuração, em vez de fixa no código.
-- Para uma eventual publicação: autenticação, HSTS, ocultar o cabeçalho `Server`, limitação de taxa (ver `seguranca.md`).
+- Para uma eventual publicação: HSTS e ocultar o cabeçalho `Server` (autenticação e limitação de taxa já existem; ver `seguranca.md`).
 - A última medição conhecida de cobertura é histórica (fim da fase 4); gerar novo relatório para identificar o estado atual dos ramos cobertos.
 - Não existe `GET` de cartão ou coluna individual, então a descrição só é lida na resposta de criar/editar/mover. O "Abrir quadro" não traz descrição, como na especificação.
 - Nomes reais das cores.

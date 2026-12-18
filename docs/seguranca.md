@@ -4,7 +4,7 @@ Resumo das ameaças consideradas, de como cada uma é coberta por teste e das li
 
 ## Escopo e premissas
 
-- **A API exige login (JWT) em todas as rotas, exceto registrar e entrar, e cada usuário só alcança os próprios dados** (D39 e D40). Ainda assim, ela não está pronta para a internet: faltam itens do checklist no fim, como a limitação de taxa.
+- **A API exige login (JWT) em todas as rotas, exceto registrar e entrar, e cada usuário só alcança os próprios dados** (D39 e D40). Ainda assim, ela não está pronta para a internet: faltam itens do checklist no fim, como o CORS por configuração, os cabeçalhos de segurança e a configuração do proxy.
 - A API guarda texto livre (nome e descrição) e quem o exibe é o front. A defesa contra XSS depende do front.
 - O banco é PostgreSQL, acessado só pelo EF Core. Em produção, a senha vem do ambiente (`.env`, fora do Git); a senha `dev` do `appsettings.Development.json` é só de um container local descartável.
 
@@ -25,6 +25,7 @@ Resumo das ameaças consideradas, de como cada uma é coberta por teste e das li
 | Rota usada sem login | Política padrão exige usuário autenticado; só registrar e entrar são anônimas | `ProtecaoDasRotasTests` (lê todas as rotas do OpenAPI) e `AnonimatoDasRotasTests` (reflexão) |
 | Token forjado, adulterado, expirado ou de outro algoritmo | HS256 fixo, e assinatura, emissor, destinatário e validade conferidos; qualquer recusa dá a mesma resposta 401, sem o motivo | `ValidacaoDeTokenTests` (15 ataques, com um caso de controle) |
 | Acesso a dados de outro usuário trocando o id na rota | Toda consulta filtra pelo dono; o recurso alheio responde 404, idêntico ao de um id inexistente | `IsolamentoDeQuadros/Colunas/CartoesTests` e `IsolamentoGenericoDasRotasTests`, que percorre todas as rotas com id |
+| Adivinhar senhas no login ou criar contas em massa | Limite por IP (geral, login e cadastro), com 429 e `Retry-After`; o /64 conta como um cliente no IPv6 (D42) | `LimiteDeTaxaTests` (limites apertados, IPs diferentes, IPv6) |
 | Erro do cliente virando 500 (ex.: corpo grande demais) | Handler devolve o status original do servidor, com mensagem fixa | `ExposicaoDeInformacao`: teste do handler; verificação manual com `curl` (413) |
 | Dependência vulnerável | `NuGetAuditMode=all` e build falhando com severidade alta ou crítica; o Dependabot propõe as atualizações (D41) | `dotnet list package --vulnerable --include-transitive`; experimento com versão vulnerável conhecida |
 | Corpo de requisição enorme | Limite de 64 KB no Kestrel | Só verificação manual (o servidor de teste não é o Kestrel) |
@@ -51,7 +52,7 @@ Resumo das ameaças consideradas, de como cada uma é coberta por teste e das li
 
 ## Limitações e lacunas conhecidas
 
-- Há cadastro e login com JWT (D40), todas as rotas de dados exigem token e os dados são filtrados pelo dono (D39), mas ainda faltam a limitação de taxa (inclusive no login e no cadastro) e a auditoria de acessos.
+- Há cadastro e login com JWT (D40), todas as rotas de dados exigem token e os dados são filtrados pelo dono (D39), e há limitação de taxa por IP (D42), mas ainda falta a auditoria de acessos. O limite é por IP: atrás de um proxy ele só vale depois que a API confiar nos cabeçalhos de encaminhamento dele (próximo passo), e um ataque distribuído por muitos IPs não é contido.
 - O limite de corpo do Kestrel, o cabeçalho `Server: Kestrel` e o HSTS não são exercitados pelos testes (o servidor de teste não é o Kestrel e não usa HTTPS).
 - A origem do CORS está escrita no código. Para outro ambiente, deve vir da configuração.
 - Criar e mover coluna ou cartão travam a linha do quadro (D37); `ConcorrenciaMovimentosTests` verifica que movimentações na mesma lacuna e criações simultâneas não persistem posições duplicadas. Excluir durante um movimento do mesmo item não é coberto.
@@ -62,7 +63,7 @@ Resumo das ameaças consideradas, de como cada uma é coberta por teste e das li
 2. Ler a lista de origens do CORS da configuração.
 3. Ligar HSTS e manter o redirecionamento para HTTPS.
 4. Esconder o cabeçalho `Server` (`AddServerHeader = false` no Kestrel).
-5. Adicionar limitação de taxa.
+5. Limitação de taxa: **feita**, por IP (D42). Atrás de um proxy, só é correta com `UseForwardedHeaders` configurado (próximo passo).
 6. Revisar o log para não registrar corpos de requisição.
 7. Rodar `dotnet list package --vulnerable --include-transitive` e a varredura `scripts/varredura-seguranca.ps1`.
 

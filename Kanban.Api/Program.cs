@@ -73,6 +73,7 @@ builder.Services.AddOptions<RegistroOptions>()
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
+builder.Services.AddLimitacaoDeTaxa();
 builder.Services.AddAutenticacaoJwt();
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<AuthService>();
@@ -126,6 +127,8 @@ app.Use(async (context, next) =>
 app.UseCors("front");
 app.UseExceptionHandler();
 app.UseHttpsRedirection();
+// Antes da autenticação: quem erra a senha em série é barrado sem gastar o hash de cada tentativa
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
